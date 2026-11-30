@@ -14,7 +14,7 @@ export function TitleBar({ name, linked, dirty, autoSavedAt, onSave }: { name: s
   return (
     <header className="titlebar">
       <img className="logo" src="./icons/icon-192.png" alt="" />
-      <span className="appname">Vice<em>Word</em></span>
+      <span className="appname">Blatt</span>
       <div className="qa">
         <Btn icon={Save} label="Speichern (Strg+S)" onClick={onSave} />
         <Btn icon={Undo2} label="Rückgängig (Strg+Z)" disabled={!undo.enabled} onClick={() => undo.execute()} />

@@ -1,6 +1,6 @@
-# ViceWord
+# Blatt
 
-**ViceWord – Leonida Office Suite**: offlinefähiger DOCX-Editor als PWA (Progressive Web App) für Android-Tablets, dunkles Design im Stil von SolidCraft. (Früherer Arbeitsname: Word Dark.)
+**Blatt**: offlinefähiger DOCX-Editor als PWA (Progressive Web App) für Android-Tablets, dunkles Design im Stil von SolidCraft. (Frühere Arbeitsnamen: Word Dark, ViceWord.)
 Bedienung, Installation auf dem Tablet und Einschränkungen: **[docs/ANLEITUNG.md](docs/ANLEITUNG.md)**.
 
 ## Technik

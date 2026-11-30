@@ -1,4 +1,4 @@
-# ViceWord – Anleitung
+# Blatt – Anleitung
 
 ## 1. Installation auf dem Galaxy Tab S11 Ultra
 
@@ -8,7 +8,7 @@ Adresse der App: **https://devhansl.github.io/word-dark/**
 2. **https://devhansl.github.io/word-dark/** aufrufen und warten, bis ein leeres Dokument erscheint.
 3. Etwa **30 Sekunden online bleiben** – in dieser Zeit lädt die App alle Dateien für den Offline-Betrieb (≈ 30 MB).
 4. Menü **⋮** (oben rechts) → **„Zum Startbildschirm hinzufügen“** bzw. **„App installieren“** → **Installieren**.
-5. Die App startet ab jetzt über das Symbol „ViceWord“ – ohne Adressleiste, auch ohne Internet.
+5. Die App startet ab jetzt über das Symbol „Blatt“ – ohne Adressleiste, auch ohne Internet.
 
 Prüfen: Flugmodus einschalten, App über das Symbol starten → sie muss normal öffnen.
 

@@ -139,7 +139,7 @@ try {
   const written = await ev(() => window.__written);
   check('Strg+S überschreibt Datei (kein Download)', written.length === 1 && written[0] > 1000 && downloads === 0, `${JSON.stringify(written)} Bytes, Downloads ${downloads}`);
   check('Meldung „Datei überschrieben“', (await page.textContent('.toast')).includes('überschrieben'));
-  check('App-Name ViceWord', (await page.title()) === 'ViceWord' && (await page.textContent('.titlebar .appname')) === 'ViceWord');
+  check('App-Name Blatt', (await page.title()) === 'Blatt' && (await page.textContent('.titlebar .appname')) === 'Blatt');
   await page.screenshot({ path: path.join(shots, 'phase9.png') });
 } catch (e) {
   check('Ablauf', false, String(e).slice(0, 500));

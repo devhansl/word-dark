@@ -27,7 +27,7 @@ try {
   await page.goto(URL_);
   await editorReady(page);
   check('Online-Start', true, URL_);
-  check('Aktuelle Version (ViceWord)', (await page.title()) === 'ViceWord', await page.title());
+  check('Aktuelle Version (Blatt)', (await page.title()) === 'Blatt', await page.title());
   // Warten, bis der Service Worker aktiv ist (async-Funktionen gehen in waitForFunction nicht: Promise gilt sofort als wahr)
   await page.evaluate(() => navigator.serviceWorker.ready);
   const cached = await page.evaluate(async () => { const k = (await caches.keys()).find((x) => x.startsWith('word-dark-')); return k ? (await (await caches.open(k)).keys()).length : 0; });

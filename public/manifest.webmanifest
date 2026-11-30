@@ -1,7 +1,7 @@
 {
-  "name": "ViceWord – Leonida Office Suite",
-  "short_name": "ViceWord",
-  "description": "ViceWord – der Offline-Editor für Word-Dokumente (DOCX). Leonida Office Suite.",
+  "name": "Blatt",
+  "short_name": "Blatt",
+  "description": "Blatt – Offline-Editor für Word-Dokumente (DOCX).",
   "lang": "de",
   "id": "./",
   "start_url": "./",

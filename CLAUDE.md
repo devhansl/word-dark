@@ -1,4 +1,4 @@
-# ViceWord – Projektregeln
+# Blatt – Projektregeln
 
 ## Projekt
 Offlinefähiger DOCX-Editor als PWA für Samsung Galaxy Tab S11 Ultra.
