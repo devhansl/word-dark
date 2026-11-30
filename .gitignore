@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dev-dist/
+test-results/
+playwright-report/
+spike/out/
+*.log
+.DS_Store
+~$*
