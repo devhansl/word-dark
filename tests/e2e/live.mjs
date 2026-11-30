@@ -16,6 +16,7 @@ const ctx = await chromium.launchPersistentContext(profile, {
 });
 const page = ctx.pages()[0] ?? await ctx.newPage();
 page.setDefaultTimeout(60000);
+await page.addInitScript(() => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; });
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 200)));
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -26,6 +27,7 @@ try {
   await page.goto(URL_);
   await editorReady(page);
   check('Online-Start', true, URL_);
+  check('Aktuelle Version (ViceWord)', (await page.title()) === 'ViceWord', await page.title());
   // Warten, bis der Service Worker aktiv ist (async-Funktionen gehen in waitForFunction nicht: Promise gilt sofort als wahr)
   await page.evaluate(() => navigator.serviceWorker.ready);
   const cached = await page.evaluate(async () => { const k = (await caches.keys()).find((x) => x.startsWith('word-dark-')); return k ? (await (await caches.open(k)).keys()).length : 0; });
