@@ -9,10 +9,11 @@ import {
   AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Columns2, Columns3, Eraser, FileText, Grid3x3,
   Hash, Image, Link, ListTree, Maximize2, Minimize2, Minus, PaintBucket, PanelLeft, PanelTop, PanelBottom, Pilcrow,
   RectangleHorizontal, RectangleVertical, RefreshCw, SpellCheck, Settings2, SlidersHorizontal, Ruler, ScanLine, Search, SeparatorHorizontal, Square, SquareSplitHorizontal,
-  Table, TableCellsMerge, Trash2, WrapText, ZoomIn, ZoomOut, FileStack, CalendarDays, Omega,
+  Table, TableCellsMerge, Trash2, WrapText, ZoomIn, ZoomOut, FileStack, CalendarDays, Omega, Superscript, MessageSquarePlus, FilePen, Check, CheckCheck, X, Ban,
 } from 'lucide-react';
 import { useSuperDocCommand, useSuperDocHost, useSuperDocSelection, useSuperDocZoom } from 'superdoc/ui/react';
-import { PageSetupDialog, ParagraphDialog } from './dialogs';
+import { PageSetupDialog, ParagraphDialog, TextPrompt } from './dialogs';
+import { addComment, insertNote } from '../engine/docops3';
 import { Btn, Cmd, Dropdown, Group } from './controls';
 import { useApp, useOp } from './AppContext';
 import {
@@ -253,24 +254,57 @@ function ParagraphSpinners() {
 // ---------- Verweise ----------
 export function ReferencesTab() {
   const op = useOp();
+  const [note, setNote] = useState<'footnote' | 'endnote' | null>(null);
   return (
-    <Group label="Inhaltsverzeichnis">
-      <Cmd id="table-of-contents-insert" icon={ListTree} label="Inhaltsverzeichnis" large />
-      <Btn icon={RefreshCw} label="Aktualisieren" large title="Inhaltsverzeichnis aktualisieren"
-        onClick={() => op(async (e) => { const n = await updateTocs(e); if (!n) throw new Error('Kein Inhaltsverzeichnis vorhanden.'); }, 'Inhaltsverzeichnis aktualisiert.')} />
-    </Group>
+    <>
+      <Group label="Inhaltsverzeichnis">
+        <Cmd id="table-of-contents-insert" icon={ListTree} label="Inhaltsverzeichnis" large />
+        <Btn icon={RefreshCw} label="Aktualisieren" large title="Inhaltsverzeichnis aktualisieren"
+          onClick={() => op(async (e) => { const n = await updateTocs(e); if (!n) throw new Error('Kein Inhaltsverzeichnis vorhanden.'); }, 'Inhaltsverzeichnis aktualisiert.')} />
+      </Group>
+      <Group label="Fußnoten">
+        <Btn icon={Superscript} label="Fußnote einfügen" large title="Fußnote einfügen (Strg+Alt+F)" onClick={() => setNote('footnote')} />
+        <Btn icon={ArrowDownToLine} label="Endnote einfügen" large onClick={() => setNote('endnote')} />
+      </Group>
+      {note && <TextPrompt title={note === 'footnote' ? 'Fußnote einfügen' : 'Endnote einfügen'} label="Text der Anmerkung" multiline
+        onClose={() => setNote(null)} onOk={(v) => void op((e) => insertNote(e, note, v), note === 'footnote' ? 'Fußnote eingefügt.' : 'Endnote eingefügt.')} />}
+    </>
   );
 }
 
 // ---------- Überprüfen ----------
 export function ReviewTab() {
   const { spellcheck, setSpellcheck } = useApp();
+  const op = useOp();
+  const mode = useSuperDocCommand('document-mode');
+  const tracking = mode.value === 'suggesting';
+  const [comment, setComment] = useState(false);
   return (
-    <Group label="Rechtschreibung">
-      <Btn icon={SpellCheck} label="Rechtschreibung" large on={spellcheck} onClick={() => setSpellcheck(!spellcheck)}
-        title={spellcheck ? 'Rechtschreibprüfung ausschalten' : 'Rechtschreibprüfung einschalten (Deutsch, offline)'} />
-      <p className="group-note">Fehler werden rot unterstrichen.<br />Rechtsklick bzw. lange tippen<br />zeigt Vorschläge.</p>
-    </Group>
+    <>
+      <Group label="Rechtschreibung">
+        <Btn icon={SpellCheck} label="Rechtschreibung" large on={spellcheck} onClick={() => setSpellcheck(!spellcheck)}
+          title={spellcheck ? 'Rechtschreibprüfung ausschalten' : 'Rechtschreibprüfung einschalten (Deutsch, offline)'} />
+      </Group>
+      <Group label="Kommentare">
+        <Btn icon={MessageSquarePlus} label="Neuer Kommentar" large title="Kommentar zur Markierung (Strg+Alt+M)" onClick={() => setComment(true)} />
+      </Group>
+      <Group label="Nachverfolgung">
+        <Btn icon={FilePen} label="Änderungen nachverfolgen" large on={tracking} disabled={!mode.enabled}
+          title="Änderungen werden markiert statt direkt übernommen" onClick={() => mode.execute(tracking ? 'editing' : 'suggesting')} />
+      </Group>
+      <Group label="Änderungen">
+        <div className="stack">
+          <Cmd id="track-changes-accept-selection" icon={Check} label="Annehmen" showLabel />
+          <Cmd id="track-changes-reject-selection" icon={X} label="Ablehnen" showLabel />
+        </div>
+        <div className="stack">
+          <Cmd id="acceptAllChanges" icon={CheckCheck} label="Alle annehmen" showLabel />
+          <Cmd id="rejectAllChanges" icon={Ban} label="Alle ablehnen" showLabel />
+        </div>
+      </Group>
+      {comment && <TextPrompt title="Neuer Kommentar" label="Kommentar zur markierten Stelle" multiline
+        onClose={() => setComment(false)} onOk={(v) => { if (v) void op((e) => addComment(e, v), 'Kommentar eingefügt.'); }} />}
+    </>
   );
 }
 

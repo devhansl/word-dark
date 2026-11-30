@@ -66,19 +66,23 @@ export async function setParagraphFormat(e: Engine, f: ParagraphFormat) {
   if (Object.keys(sp).length) await eachParagraph(e, (t) => doc(e).format.paragraph.setSpacing({ target: t, ...sp }));
 }
 
-/** Liest Einzüge/Abstände des Absatzes am Cursor (soweit die Engine sie liefert). */
+/** Liest Einzüge/Abstände des Absatzes am Cursor (Engine liefert Punkt-Werte). */
 export async function readParagraphFormat(e: Engine): Promise<ParagraphFormat> {
   try {
-    const r = await doc(e).format.readSelection({ target: selectionTarget(e) });
-    const p = r?.paragraph ?? r?.paragraphProperties ?? r ?? {};
-    const ind = p.indentation ?? p.indent ?? {}, sp = p.spacing ?? {};
-    const cm = (v: unknown) => (typeof v === 'number' ? Math.round((v / TWIPS_PER_CM) * 100) / 100 : undefined);
-    const pt = (v: unknown) => (typeof v === 'number' ? Math.round(v / 2) / 10 : undefined);
+    const id = selectionTarget(e)?.start?.blockId;
+    if (!id) return {};
+    let r = await doc(e).getNode({ kind: 'block', nodeType: 'paragraph', nodeId: id }).catch(() => null);
+    if (!r?.node) r = await doc(e).getNode({ kind: 'block', nodeType: 'heading', nodeId: id }).catch(() => null);
+    const props = r?.node?.paragraph?.props ?? r?.node?.heading?.props ?? {};
+    const ind = props.indent ?? props.indentation ?? {}, sp = props.spacing ?? {};
+    const cm = (v: unknown) => (typeof v === 'number' ? Math.round((v / PT_PER_CM) * 100) / 100 : undefined);
+    const pt = (v: unknown) => (typeof v === 'number' ? Math.round(v * 10) / 10 : undefined);
     const rule = sp.lineRule ?? 'auto';
+    let line: number | undefined;
+    if (typeof sp.line === 'number') line = rule === 'auto' ? (sp.line > 10 ? sp.line / 240 : sp.line) : sp.line;
     return {
       left: cm(ind.left), right: cm(ind.right), firstLine: cm(ind.firstLine), hanging: cm(ind.hanging),
-      before: pt(sp.before), after: pt(sp.after), lineRule: rule,
-      line: typeof sp.line === 'number' ? (rule === 'auto' ? sp.line / 240 : sp.line / 20) : undefined,
+      before: pt(sp.before), after: pt(sp.after), lineRule: rule, line,
     };
   } catch { return {}; }
 }

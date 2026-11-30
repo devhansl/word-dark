@@ -42,11 +42,11 @@ try {
   await page2.click('.backstage nav button.back');
 
   // 4) Seitenumbruch mit Strg+Enter
-  const before = parseInt(await page2.textContent('.statusbar span'));
+  const before = Number((await page2.textContent('.statusbar span')).match(/von (\d+)/)?.[1]);
   await clickText(page2, 'Abschnitt 3.1', 'start', 1); // 1. Vorkommen steht im Inhaltsverzeichnis
   await page2.keyboard.press('Control+Enter');
   await page2.waitForTimeout(1500);
-  const after = parseInt(await page2.textContent('.statusbar span'));
+  const after = Number((await page2.textContent('.statusbar span')).match(/von (\d+)/)?.[1]);
   check('Seitenumbruch (Strg+Enter)', after === before + 1, `${before} → ${after} Seiten`);
 
   // 5) PDF-Export: Druckbereich aufbauen und echtes PDF erzeugen

@@ -1,7 +1,9 @@
 /** Titelleiste und Statusleiste. */
 import { Redo2, Save, Undo2 } from 'lucide-react';
 import { useSuperDocCommand, useSuperDocZoom } from 'superdoc/ui/react';
+import { useEffect, useState } from 'react';
 import { Btn } from './controls';
+import type { Counts } from '../engine/docops3';
 import { clampZoom, ZOOM_MAX, ZOOM_MIN } from '../lib/zoom';
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -27,14 +29,44 @@ export function TitleBar({ name, dirty, autoSavedAt, onSave }: { name: string; d
   );
 }
 
-export function StatusBar({ pages }: { pages: number }) {
+/** Aktuelle Seite: die Seite in der Mitte des sichtbaren Bereichs. */
+function useCurrentPage() {
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const canvas = document.querySelector<HTMLElement>('.canvas');
+      if (!canvas) return;
+      const mid = canvas.getBoundingClientRect().top + canvas.clientHeight / 2;
+      let best = 1, dist = Infinity;
+      canvas.querySelectorAll<HTMLElement>('.sd-host .superdoc-page').forEach((p) => {
+        const r = p.getBoundingClientRect();
+        const d = mid < r.top ? r.top - mid : mid > r.bottom ? mid - r.bottom : 0;
+        if (d < dist) { dist = d; best = Number(p.dataset.pageNumber) || best; }
+      });
+      setPage((old) => (old === best ? old : best));
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    // Scrollen aller Elemente erfassen (Arbeitsfläche wird bei neuem Dokument ersetzt)
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    const t = setInterval(onScroll, 1500);
+    onScroll();
+    return () => { document.removeEventListener('scroll', onScroll, { capture: true }); clearInterval(t); cancelAnimationFrame(raf); };
+  }, []);
+  return page;
+}
+
+export function StatusBar({ pages, counts, onCounts }: { pages: number; counts: Counts | null; onCounts: () => void }) {
+  const current = useCurrentPage();
   const zoom = useSuperDocZoom();
   const cmd = useSuperDocCommand('zoom');
   const value = Math.round(zoom.value || 100);
   const set = (v: number) => cmd.execute(clampZoom(v));
   return (
     <footer className="statusbar">
-      <span>{pages > 0 ? `${pages} ${pages === 1 ? 'Seite' : 'Seiten'}` : ''}</span>
+      <span>{pages > 0 ? `Seite ${Math.min(current, pages)} von ${pages}` : ''}</span>
+      {counts && <button className="sb-btn" onClick={onCounts} title="Wortanzahl">{counts.words.toLocaleString('de-DE')} {counts.words === 1 ? 'Wort' : 'Wörter'}</button>}
       <span>Deutsch (Deutschland)</span>
       <span className="spacer" />
       <div className="zoom">

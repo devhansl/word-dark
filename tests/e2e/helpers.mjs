@@ -31,6 +31,11 @@ export async function start({ port = 5185, offlineSave = true } = {}) {
   return { server, browser, ctx, page, errors, check, close };
 }
 
+/** Wartet, bis der Service Worker aktiv ist (= Offline-Cache vollständig), wie nach einer Installation. */
+export async function offlineReady(page) {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+}
+
 export async function editorReady(page) {
   await page.waitForSelector('.sd-host textarea', { timeout: 30000, state: 'attached' });
   await page.waitForSelector('.canvas .loading', { timeout: 30000, state: 'detached' });

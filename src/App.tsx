@@ -15,6 +15,8 @@ import { Ribbon, type TabId } from './ui/Ribbon';
 import { AppContext, type SelectedImage } from './ui/AppContext';
 import { NavPane } from './ui/NavPane';
 import { insertImageFree } from './engine/docops2';
+import { changeCase, countText, toggleVertAlign, type CaseMode, type Counts } from './engine/docops3';
+import { Modal } from './ui/dialogs';
 import { ImageTools } from './ui/ImageTools';
 import { log } from './lib/diaglog';
 import { installAutoformat } from './lib/autoformat';
@@ -45,6 +47,10 @@ export function App() {
   const [navOpen, setNavOpen] = useState(false);
   const [revision, setRevision] = useState(0);
   const [focusSearch, setFocusSearch] = useState(0);
+  const [replaceMode, setReplaceMode] = useState(false);
+  const caseStep = useRef(-1);
+  const [counts, setCounts] = useState<Counts | null>(null);
+  const [showCounts, setShowCounts] = useState(false);
   const [spellcheck, setSpellcheckState] = useState(() => getSettings().spellcheck);
   const engine = useRef<Engine | null>(null);
   const ready = useRef(false);
@@ -175,6 +181,22 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (backstage && e.key === 'Escape') { setBackstage(false); return; }
       if (engine.current && handleEditorShortcut(e, (id, payload) => runCommand(engine.current!, id, payload))) return;
+      const en = engine.current;
+      // Umschalt+F3: Groß-/Kleinschreibung reihum (wie Word)
+      if (en && e.key === 'F3' && e.shiftKey && !e.ctrlKey) {
+        e.preventDefault();
+        const seq: CaseMode[] = ['upper', 'lower', 'sentence'];
+        caseStep.current = (caseStep.current + 1) % seq.length;
+        void changeCase(en, seq[caseStep.current]).catch((err) => notify((err as Error).message, true));
+        return;
+      }
+      // Strg++ hochgestellt, Strg+# tiefgestellt (deutsche Word-Kürzel)
+      if (en && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '+' || e.key === '#') && (e.target as HTMLElement)?.closest?.('.sd-host')) {
+        e.preventDefault(); e.stopPropagation();
+        void toggleVertAlign(en, e.key === '+' ? 'superscript' : 'subscript').catch((err) => notify((err as Error).message, true));
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h' && !e.altKey) { e.preventDefault(); setNavOpen(true); setFocusSearch((n) => n + 1); setReplaceMode(true); return; }
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const k = e.key.toLowerCase();
       if (k === 's') { e.preventDefault(); if (e.shiftKey) { setBackstage(true); } else void save(); }
@@ -206,6 +228,10 @@ export function App() {
   useEffect(() => { if (backstage) listRecent().then(setRecent).catch(() => setRecent([])); }, [backstage]);
 
   const setImage = useCallback((i: SelectedImage | null) => setImageState(i), []);
+  useEffect(() => {
+    const t = setTimeout(() => { if (engine.current) void countText(engine.current).then(setCounts).catch(() => {}); }, revision ? 1200 : 600);
+    return () => clearTimeout(t);
+  }, [revision, doc.id, pages]);
   useEffect(() => installAutoformat(() => engine.current), []);
 
   const insertImage = () => {
@@ -256,7 +282,7 @@ export function App() {
           </div>
         )}
         <div className="workspace">
-        {navOpen && <NavPane onClose={() => setNavOpen(false)} revision={revision} focusSearch={focusSearch} />}
+        {navOpen && <NavPane onClose={() => { setNavOpen(false); setReplaceMode(false); }} revision={revision} focusSearch={focusSearch} replace={replaceMode} onReplaceToggle={setReplaceMode} />}
         {doc.id > 0 && <EditorHost
           key={doc.id}
           document={doc.blob}
@@ -267,8 +293,19 @@ export function App() {
         />}
         </div>
         <ImageTools engine={() => engine.current} />
-        <StatusBar pages={pages} />
+        <StatusBar pages={pages} counts={counts} onCounts={() => setShowCounts(true)} />
       </div>
+      {showCounts && counts && (
+        <Modal title="Wörter zählen" onClose={() => setShowCounts(false)} onSubmit={() => setShowCounts(false)}>
+          <table className="stats"><tbody>
+            <tr><td>Seiten</td><td>{pages}</td></tr>
+            <tr><td>Wörter</td><td>{counts.words.toLocaleString('de-DE')}</td></tr>
+            <tr><td>Zeichen (ohne Leerzeichen)</td><td>{counts.charsNoSpaces.toLocaleString('de-DE')}</td></tr>
+            <tr><td>Zeichen (mit Leerzeichen)</td><td>{counts.chars.toLocaleString('de-DE')}</td></tr>
+            <tr><td>Absätze</td><td>{counts.paragraphs.toLocaleString('de-DE')}</td></tr>
+          </tbody></table>
+        </Modal>
+      )}
       {backstage && (
         <Backstage name={doc.name} recent={recent} onClose={() => setBackstage(false)} onNew={(t, n) => void newDoc(t, n)} onOpen={() => void open()}
           onOpenRecent={(r) => { if (confirmDiscard()) openFile(r.blob, r.name); }}

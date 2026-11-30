@@ -20,31 +20,39 @@ Prüfen: Flugmodus einschalten, App über das Symbol starten → sie muss normal
 
 | Aufgabe | So geht's |
 |---|---|
-| Dokument öffnen | **Datei → Öffnen** (Strg+O) → DOCX aus „Eigene Dateien“, Downloads, OneDrive … wählen |
-| Zuletzt verwendete Dokumente | **Datei → Start → Zuletzt verwendet** (bleiben offline auf dem Gerät gespeichert) |
-| Speichern | Diskettensymbol oder **Strg+S** → Datei landet in **Downloads** |
-| Speichern unter / Teilen | **Datei → Speichern unter** → Dateiname ändern, **Teilen …** z. B. an OneDrive oder E-Mail |
-| PDF erstellen | **Datei → Als PDF exportieren** (Strg+P) → im Druckdialog **„Als PDF speichern“** wählen |
-| Formatieren | Text markieren → **Start**: Schriftart, Größe, Fett, Farbe, Ausrichtung, Listen, Formatvorlagen |
-| Tabellen | **Einfügen → Tabelle**; in der Tabelle erscheint die Registerkarte **Tabellenlayout** |
-| Bilder | **Einfügen → Bilder**; Bild antippen → Registerkarte **Bildformat** (Textumbruch, Größe, Löschen) |
-| Seitenränder, Hoch-/Querformat | **Layout** |
-| Kopf-/Fußzeile, Seitenzahlen | **Einfügen → Kopfzeile / Fußzeile / Seitenzahl**; vorhandene Kopfzeile: doppelt antippen |
-| Inhaltsverzeichnis | **Verweise → Inhaltsverzeichnis**, nach Änderungen **Aktualisieren** |
-| Gliederung & Suche | **Ansicht → Navigationsbereich** oder **Strg+F** |
-| Rechtschreibung | Rot unterstrichene Wörter lange antippen bzw. Rechtsklick → Vorschlag wählen; ein/aus unter **Überprüfen** |
-| Zoom | Zwei Finger auseinander/zusammen, Strg+Mausrad oder Regler unten rechts |
+| Neues Dokument / Vorlage | **Datei → Start**: Leeres Dokument (DIN A4), Brief (DIN 5008), Bericht, Protokoll |
+| Dokument öffnen | **Datei → Öffnen** (Strg+O); zuletzt verwendete Dokumente bleiben offline unter **Datei → Start** |
+| Speichern / Teilen | Diskettensymbol oder **Strg+S** (Ordner Downloads); **Datei → Speichern unter → Teilen …** |
+| PDF erstellen | **Datei → Als PDF exportieren** (Strg+P) → im Druckdialog **„Als PDF speichern“** |
+| Schrift, Größe, Farbe | **Start → Schriftart**; Hoch-/Tiefgestellt, Groß-/Kleinschreibung (Aa) |
+| Absatz | **Start → Absatz** (Ausrichtung, Listen, Zeilenabstand, Schieberegler-Symbol = Absatzdialog in cm/pt) |
+| Formatvorlagen | **Start → Formatvorlagen** (Standard, Überschrift 1–3, Titel …) |
+| Seite einrichten | **Layout → Seite einrichten**: Papierformat (DIN A3–A6, B5, DIN lang …), Ränder, Kopf-/Fußzeilenabstand – alles in cm |
+| Einzüge und Abstände | **Layout → Absatz**: Einzug links/rechts (cm), Abstand vor/nach (pt) direkt eingeben |
+| Tabellen | **Einfügen → Tabelle**; in der Tabelle erscheint **Tabellenlayout** |
+| Bilder | **Einfügen → Bilder** (stehen frei in eigener Zeile). Bild antippen → Leiste: links/mitte/rechts, kleiner/größer, löschen. Erneut antippen und **ziehen** zum Verschieben; Pfeiltasten = feines Verschieben; Entf löscht. Breite in cm unter **Bildformat** |
+| Kopf-/Fußzeile, Seitenzahlen | **Einfügen → Kopfzeile / Fußzeile / Seitenzahl** (auch „Seite 1 von 3“, „1 / 3“) |
+| Datum, Sonderzeichen | **Einfügen → Datum / Symbol** (€, §, „“, –, Pfeile, Griechisch …) |
+| Inhaltsverzeichnis, Fußnoten | **Verweise** |
+| Kommentare, Änderungen nachverfolgen | **Überprüfen** (Annehmen/Ablehnen, alle annehmen) |
+| Rechtschreibung | rot unterstrichen; Rechtsklick bzw. lange tippen → Vorschlag; ein/aus unter **Überprüfen** |
+| Suchen / Ersetzen | **Strg+F** / **Strg+H** oder **Ansicht → Navigationsbereich** |
+| Wörter zählen | Statusleiste unten („… Wörter“ antippen) |
+| Zoom | zwei Finger, Strg+Mausrad oder Regler unten rechts |
+| Fehlerprotokoll | **Datei → Info → Fehlerprotokoll → Kopieren/Teilen** (bei Problemen an mich senden) |
 
-**Automatische Sicherung:** Während der Arbeit sichert die App alle paar Sekunden lokal. Nach einem Absturz oder
-wenn Android die App beendet, erscheint beim nächsten Start „Wiederherstellung“ → **Wiederherstellen**.
-Die Sicherung ersetzt nicht das Speichern als Datei.
+Gerade Anführungszeichen werden beim Tippen automatisch zu „deutschen“.
+
+**Automatische Sicherung:** Die App sichert während der Arbeit alle paar Sekunden lokal. Nach einem Absturz erscheint
+beim nächsten Start „Wiederherstellung“. Die Sicherung ersetzt nicht das Speichern als Datei.
 
 ### Tastenkürzel (Bluetooth-Tastatur / DeX)
 
-Strg+N Neu · Strg+O Öffnen · Strg+S Speichern · Strg+P PDF · Strg+F Suchen · Strg+Z/Y Rückgängig/Wiederholen ·
-Strg+B/I/U Fett/Kursiv/Unterstrichen · Strg+L/E/R/J Ausrichtung · Strg+Umschalt+L Aufzählung · Strg+M / Strg+Umschalt+M Einzug ·
-Strg+1/2/5 Zeilenabstand · Strg+Alt+1/2/3 Überschrift · Strg+Umschalt+N Standard · Strg+Enter Seitenumbruch ·
-Strg+Umschalt+> / < Schrift größer/kleiner · Strg+Leertaste Zeichenformat löschen
+Strg+N Neu · Strg+O Öffnen · Strg+S Speichern · Strg+P PDF · Strg+F Suchen · Strg+H Ersetzen · Strg+Z/Y Rückgängig/Wiederholen ·
+Strg+B/I/U Fett/Kursiv/Unterstrichen · Strg++ hochgestellt · Strg+# tiefgestellt · Umschalt+F3 Groß-/Kleinschreibung ·
+Strg+L/E/R/J Ausrichtung · Strg+Umschalt+L Aufzählung · Strg+M / Strg+Umschalt+M Einzug · Strg+1/2/5 Zeilenabstand ·
+Strg+Alt+1/2/3 Überschrift · Strg+Umschalt+N Standard · Strg+Enter Seitenumbruch · Strg+Umschalt+> / < Schrift größer/kleiner ·
+Strg+Leertaste Zeichenformat löschen · Entf (bei gewähltem Bild) Bild löschen · Pfeiltasten (bei gewähltem Bild) verschieben
 
 ## 3. Bekannte Einschränkungen
 
@@ -53,9 +61,13 @@ Strg+Umschalt+> / < Schrift größer/kleiner · Strg+Leertaste Zeichenformat lö
   Textfelder, Änderungsverfolgung, Formeln) blieben alle Elemente nach Bearbeiten und Speichern erhalten. Sehr komplexe
   Dokumente (SmartArt, Diagramme, Makros, eingebettete Objekte) wurden nicht getestet – wichtige Dokumente vor dem
   Überschreiben einmal in Word kontrollieren.
-- **Seitenumbrüche** können leicht von Word abweichen, wenn Schriften fehlen. Für Calibri, Cambria, Arial, Times New Roman
-  u. a. sind maßgleiche Ersatzschriften eingebaut; Aptos und Sonderschriften werden ersetzt.
+- **Schriften:** Für Calibri, Cambria, Arial, Times New Roman, Helvetica u. a. sind maßgleiche Ersatzschriften eingebaut,
+  dazu 12 freie Schriften (Inter, Roboto, Open Sans, Lato, Montserrat, EB Garamond …). Kommerzielle Schriften wie
+  **Helvetica Neue** oder **Aptos** dürfen nicht mitgeliefert werden: Sie werden mit einer ähnlichen Schrift angezeigt,
+  der Schriftname bleibt im Dokument erhalten (Word am PC zeigt das Original). Seitenumbrüche können dadurch leicht abweichen.
 - **Rechtschreibprüfung** nur Deutsch; englische Fachbegriffe und Eigennamen werden teilweise markiert.
+- **Design:** an eine dunkle CAD-Optik angelehnt; ohne Vorlage von SolidCraft – Farben lassen sich zentral anpassen
+  (`src/styles/app.css`, Block „Werkstatt“).
   Keine Grammatikprüfung. Ein-/Ausschalten lädt das Dokument neu (Rückgängig-Verlauf geht dabei verloren).
 - **PDF** entsteht über den Druckdialog von Chrome („Als PDF speichern“), nicht direkt als Datei-Download.
 - **Noch nicht auf dem echten Tablet geprüft** (nur mit Android-Emulation am PC): langes Antippen für das Kontextmenü,

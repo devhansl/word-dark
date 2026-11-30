@@ -1,7 +1,7 @@
 // Phase-5-Test: Rechtschreibprüfung (offline, Deutsch), Vorschläge, Ein/Aus.
 // Aufruf: node tests/e2e/phase5.mjs  (vorher npm run build)
 import path from 'node:path';
-import { start, openFixture, clickText, shots, textRect } from './helpers.mjs';
+import { start, openFixture, clickText, shots, textRect, offlineReady } from './helpers.mjs';
 
 const { page, ctx, check, close } = await start({ port: 5215 });
 const ev = (f, a) => page.evaluate(f, a);
@@ -19,6 +19,7 @@ const waitMarked = async (word, ms = 20000) => {
 try {
   await openFixture(page, '01-textformat.docx');
   // offline prüfen: Netz trennen, Wörterbuch muss aus dem Cache kommen
+  await offlineReady(page);
   await ctx.setOffline(true);
   await clickText(page, 'Umlaute');
   await page.keyboard.type('Die Straßenbahn fährt. Das ist ein Fehlr im Dokumnt. ');

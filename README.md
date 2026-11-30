@@ -12,10 +12,10 @@ Bedienung, Installation auf dem Tablet und Einschränkungen: **[docs/ANLEITUNG.m
 
 ```
 src/
-  engine/   engine.ts (einzige Stelle mit SuperDoc-Konfiguration), docops.ts (Dokumentoperationen),
-            print.ts (PDF), spell*.ts (Rechtschreibung)
+  engine/   engine.ts (einzige Stelle mit SuperDoc-Konfiguration), docops*.ts (Dokumentoperationen),
+            fonts.ts (Schriften/Ersatzschriften), print.ts (PDF), spell*.ts (Rechtschreibung)
   ui/       Ribbon, Registerkarten, Galerie, Navigation, Datei-Ansicht
-  lib/      Dateien, Speicher, Tastenkürzel, Zoom, Zwischenablage, Einstellungen
+  lib/      Dateien, Speicher, Tastenkürzel, Zoom, Zwischenablage, Einstellungen, AutoKorrektur, Fehlerprotokoll
   pwa/      Service Worker
 tests/      fixtures/ (mit Word erzeugt), e2e/ (Oberflächentests mit Chrome)
 scripts/    Testdokumente/Icons erzeugen, Word-Gegenprobe
@@ -34,6 +34,7 @@ scripts/    Testdokumente/Icons erzeugen, Word-Gegenprobe
 | `node tests/e2e/live.mjs` | Online-Version prüfen (Installierbarkeit, Offline-Start) |
 | `npm run test:roundtrip` | Formaterhalt der Engine mit den Testdokumenten |
 | `npm run fixtures` | Testdokumente neu erzeugen (benötigt Microsoft Word) |
+| `npm run templates` | Dokumentvorlagen (`public/vorlagen`) neu erzeugen (benötigt Microsoft Word) |
 | `powershell -File scripts/word-open.ps1 <datei.docx>` | Gegenprobe: Datei in Word öffnen |
 
 ## Veröffentlichen

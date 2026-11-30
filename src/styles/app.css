@@ -496,3 +496,25 @@ body { font-size: 12.5px; letter-spacing: .005em; }
 .para-spin .ps-title { font-size: 11px; color: var(--text-dim); }
 .grid3 > label, .grid2 > label { min-width: 0; }
 .unit-input { min-width: 0; }
+.field-full { display: flex; flex-direction: column; gap: 6px; color: var(--text-dim); min-width: 360px; }
+.field-full input, .field-full textarea { padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: #101114; color: var(--text); font: inherit; resize: vertical; }
+.sb-btn { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0 4px; border-radius: 3px; }
+.sb-btn:hover { background: var(--bg-hover); color: var(--text); }
+.stats { border-collapse: collapse; min-width: 320px; }
+.stats td { padding: 6px 4px; border-bottom: 1px solid var(--border); }
+.stats td:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.nav-replace-toggle { padding: 4px 12px 0; }
+.link { border: 0; background: none; color: var(--accent-strong); cursor: pointer; font-size: 12px; padding: 2px 0; }
+.btn.small { height: 32px; padding: 0 10px; font-size: 12px; }
+
+/* ---------- Kommentare der Engine im dunklen Design ---------- */
+.comments-dialog, .floating-comment, .sd-comment-box, .superdoc__compact-comment-popover, .comments-dropdown__menu {
+  background: var(--bg-popover) !important; color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important; box-shadow: 0 8px 24px rgba(0,0,0,.5) !important;
+}
+.comments-dialog *, .floating-comment *, .sd-comment-box * { color: inherit; }
+.comment-header, .comment-title { color: var(--text) !important; }
+.comment-separator { border-color: var(--border) !important; background: var(--border) !important; }
+.comments-dialog textarea, .comments-dialog input, .comment-entry, .new-comment-input-wrapper {
+  background: #101114 !important; color: var(--text) !important; border-color: var(--border-strong) !important;
+}

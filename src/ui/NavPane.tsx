@@ -5,7 +5,11 @@ import { useSuperDocHost, useSuperDocSearch } from 'superdoc/ui/react';
 import type { Engine } from '../engine/engine';
 import { goToBlock, listHeadings, type Heading } from '../engine/docops';
 
-export function NavPane({ onClose, revision, focusSearch }: { onClose: () => void; revision: number; focusSearch: number }) {
+export function NavPane({ onClose, revision, focusSearch, replace, onReplaceToggle }: {
+  onClose: () => void; revision: number; focusSearch: number; replace: boolean; onReplaceToggle: (v: boolean) => void;
+}) {
+  const [replacement, setReplacement] = useState('');
+  const [replMsg, setReplMsg] = useState('');
   const host = useSuperDocHost() as unknown as Engine | null;
   const search = useSuperDocSearch();
   const [headings, setHeadings] = useState<Heading[]>([]);
@@ -60,6 +64,24 @@ export function NavPane({ onClose, revision, focusSearch }: { onClose: () => voi
         <button className="rb" aria-label="Vorheriger Treffer" disabled={!total} onClick={() => ui?.search.previous()}><ChevronUp /></button>
         <button className="rb" aria-label="Nächster Treffer" disabled={!total} onClick={() => ui?.search.next()}><ChevronDown /></button>
       </div>
+      <div className="nav-replace-toggle">
+        <button type="button" className="link" onClick={() => onReplaceToggle(!replace)}>{replace ? '− Ersetzen ausblenden' : '+ Ersetzen (Strg+H)'}</button>
+      </div>
+      {replace && (
+        <div className="nav-search">
+          <input type="text" placeholder="Ersetzen durch" value={replacement} aria-label="Ersetzen durch" onChange={(e) => setReplacement(e.target.value)} />
+          <button className="btn small" disabled={!total} onClick={async () => {
+            const r = await ui?.search.replace(replacement);
+            setReplMsg(r?.ok === false ? 'Ersetzen nicht möglich' : '1 Stelle ersetzt');
+          }}>Ersetzen</button>
+          <button className="btn small" disabled={!total} onClick={async () => {
+            const n = total;
+            const r = await ui?.search.replaceAll(replacement);
+            setReplMsg(r?.ok === false ? 'Ersetzen nicht möglich' : `${n} Stellen ersetzt`);
+          }}>Alle</button>
+        </div>
+      )}
+      {replace && replMsg && <div className="nav-hits">{replMsg}</div>}
       <div className="nav-hits">{query.trim() ? (total ? `Ergebnis ${index} von ${total}` : 'Keine Ergebnisse') : ' '}</div>
       <div className="nav-title">Überschriften</div>
       <nav className="nav-list">

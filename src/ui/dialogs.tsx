@@ -173,3 +173,17 @@ export function ParagraphDialog({ onClose }: { onClose: () => void }) {
     </Modal>
   );
 }
+
+/** Einfache Texteingabe (Kommentar, Fußnote). */
+export function TextPrompt({ title, label, multiline, onOk, onClose }: { title: string; label: string; multiline?: boolean; onOk: (v: string) => void; onClose: () => void }) {
+  const [v, setV] = useState('');
+  return (
+    <Modal title={title} onClose={onClose} onSubmit={() => { onClose(); onOk(v.trim()); }}>
+      <label className="field-full">{label}
+        {multiline
+          ? <textarea autoFocus rows={4} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && e.ctrlKey) { onClose(); onOk(v.trim()); } }} />
+          : <input autoFocus value={v} onChange={(e) => setV(e.target.value)} />}
+      </label>
+    </Modal>
+  );
+}

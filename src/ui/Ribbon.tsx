@@ -2,7 +2,7 @@
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, ClipboardPaste, Copy, Eraser, Highlighter,
   IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Paintbrush, Pilcrow, Redo2,
-  Scissors, Strikethrough, Underline, Undo2, AArrowUp, AArrowDown, ArrowUpDown, SlidersHorizontal,
+  Scissors, Strikethrough, Underline, Undo2, AArrowUp, AArrowDown, ArrowUpDown, SlidersHorizontal, Superscript, Subscript, CaseSensitive,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FONT_MENU } from '../engine/fonts';
@@ -10,7 +10,9 @@ import { useSuperDocCommand, useSuperDocFontOptions } from 'superdoc/ui/react';
 import { StyleGallery } from './StyleGallery';
 import { Btn, Caret, Cmd, ColorCmd, Dropdown, Group, keepFocus } from './controls';
 import { ImageTab, InsertTab, LayoutTab, ReferencesTab, ReviewTab, TableTab, ViewTab } from './tabs';
-import { useApp } from './AppContext';
+import { useApp, useOp } from './AppContext';
+import type { Engine } from '../engine/engine';
+import { changeCase, toggleVertAlign, type CaseMode } from '../engine/docops3';
 import { ParagraphDialog } from './dialogs';
 import { clipboardAction } from '../lib/clipboard';
 
@@ -86,6 +88,9 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
             <Cmd id="italic" icon={Italic} label="Kursiv" title="Kursiv (Strg+I)" />
             <Cmd id="underline" icon={Underline} label="Unterstrichen" title="Unterstrichen (Strg+U)" />
             <Cmd id="strikethrough" icon={Strikethrough} label="Durchgestrichen" />
+            <OpBtn icon={Superscript} label="Hochgestellt (Strg++)" run={(e) => toggleVertAlign(e, 'superscript')} />
+            <OpBtn icon={Subscript} label="Tiefgestellt (Strg+#)" run={(e) => toggleVertAlign(e, 'subscript')} />
+            <CaseMenu />
             <span className="sep" />
             <ColorCmd id="highlight-color" icon={Highlighter} label="Texthervorhebungsfarbe" kind="highlight" />
             <ColorCmd id="text-color" icon={Baseline} label="Schriftfarbe" kind="text" />
@@ -124,6 +129,27 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
         </div>
       </Group>
     </>
+  );
+}
+
+/** Schaltfläche, die eine Dokumentoperation ausführt (Fehler werden gemeldet). */
+function OpBtn({ icon, label, run }: { icon: typeof Bold; label: string; run: (e: Engine) => Promise<unknown> }) {
+  const op = useOp();
+  return <Btn icon={icon} label={label} onClick={() => op(run)} />;
+}
+
+function CaseMenu() {
+  const op = useOp();
+  const items: [CaseMode, string][] = [['sentence', 'Ersten Buchstaben des Satzes großschreiben.'], ['lower', 'kleinbuchstaben'],
+    ['upper', 'GROSSBUCHSTABEN'], ['title', 'Ersten Buchstaben Im Wort Großschreiben'], ['toggle', 'gROSS-/kLEINSCHREIBUNG umkehren']];
+  return (
+    <Dropdown title="Groß-/Kleinschreibung" trigger={(t) => <Btn label="Groß-/Kleinschreibung (Umschalt+F3)" onClick={t}><CaseSensitive /><Caret /></Btn>}>
+      {(close) => (
+        <div className="menu">
+          {items.map(([m, l]) => <button key={m} onClick={() => { close(); void op((e) => changeCase(e, m)); }}>{l}</button>)}
+        </div>
+      )}
+    </Dropdown>
   );
 }
 
