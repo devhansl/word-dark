@@ -117,6 +117,105 @@ try {
   $h = @('Aufgabe', 'Verantwortlich', 'Termin')
   for ($i = 1; $i -le 3; $i++) { $t.Cell(1, $i).Range.Text = $h[$i - 1]; $t.Cell(1, $i).Range.Font.Bold = 1; $t.Cell(1, $i).Shading.BackgroundPatternColor = 0xF2F2F2 }
   Save-Doc $d 'protokoll.docx'
+
+  # ---------- Bewerbung: Anschreiben nach DIN 5008 (Form B), eine Seite, gleicher Kopf wie der Lebenslauf ----------
+  $d = New-A4Doc 2.7 2 2.5 2
+  $s = $word.Selection
+  $st = $d.Styles.Item(-1); $st.ParagraphFormat.SpaceAfter = 0; $st.ParagraphFormat.LineSpacingRule = 0
+  $st.Font.Name = 'Calibri'; $st.Font.Size = 11
+  $s.Font.Size = 18; $s.Font.Bold = 1; $s.Font.Color = 0x3A3A3A; P $s 'Vorname Nachname'
+  $s.Font.Size = 9; $s.Font.Bold = 0; $s.Font.Color = 0x666666
+  P $s 'Straße Nr. · PLZ Ort · Telefon 0123 456789 · vorname.nachname@example.de'
+  $s.Font.Size = 11; $s.Font.Color = -16777216   # automatisch
+  P $s ''
+  # Anschrift (beginnt bei 62,7 mm wie im Fensterbriefumschlag)
+  foreach ($l in 'Firma GmbH', 'Frau Vorname Nachname', 'Personalabteilung', 'Straße Nr.') { P $s $l }
+  P $s 'PLZ Ort'
+  P $s ''; P $s ''
+  $s.ParagraphFormat.Alignment = 2; P $s 'Ort, TT.MM.JJJJ'; $s.ParagraphFormat.Alignment = 0
+  P $s ''; P $s ''
+  $s.Font.Bold = 1; P $s 'Bewerbung als Positionsbezeichnung – Kennziffer 0000'; $s.Font.Bold = 0
+  P $s ''
+  P $s 'Sehr geehrte Frau Nachname,'
+  P $s ''
+  P $s 'Einstieg: Warum Sie sich auf genau diese Stelle bewerben und wie Sie auf sie aufmerksam geworden sind – ohne Floskeln, mit einem konkreten Bezug zur Ausschreibung.'
+  P $s ''
+  P $s 'Qualifikation: Ihre wichtigsten Erfahrungen und Erfolge, die zu den Anforderungen passen. Belegen Sie zwei bis drei Stärken mit Beispielen und messbaren Ergebnissen.'
+  P $s ''
+  P $s 'Unternehmensbezug: Was Sie am Unternehmen überzeugt und welchen Beitrag Sie dort leisten möchten.'
+  P $s ''
+  P $s 'Schluss: Frühester Eintrittstermin, auf Wunsch Gehaltsvorstellung. Über eine Einladung zu einem persönlichen Gespräch freue ich mich.'
+  P $s ''
+  P $s 'Mit freundlichen Grüßen'
+  P $s ''; P $s ''; P $s ''
+  P $s 'Vorname Nachname'
+  P $s ''
+  $s.Font.Size = 9; $s.TypeText('Anlagen: Lebenslauf, Zeugnisse')
+  foreach ($p in $d.Paragraphs) { if ($p.Range.Text -like 'Firma GmbH*') { $adr = $p; break } }
+  $y = $adr.Range.Information(6) / $CM * 10
+  $adr.SpaceBefore = [Math]::Max(0, $adr.SpaceBefore + (62.7 - $y) / 10 * $CM)
+  Save-Doc $d 'bewerbung.docx'
+
+  # ---------- Lebenslauf: tabellarisch, antichronologisch, ohne Fotofeld (AGG), ATS-tauglich (Tabstopps statt Tabelle) ----------
+  $d = New-A4Doc 2 2 2.5 2
+  $s = $word.Selection
+  $std = $d.Styles.Item(-1); $std.ParagraphFormat.SpaceAfter = 0; $std.ParagraphFormat.LineSpacingRule = 0
+  $std.Font.Name = 'Calibri'; $std.Font.Size = 11
+  $h1 = $d.Styles.Item(-2)
+  $h1.Font.Name = 'Calibri'; $h1.Font.Size = 12; $h1.Font.Bold = 1; $h1.Font.Color = 0x3A3A3A; $h1.Font.AllCaps = 1; $h1.Font.Spacing = 0.5
+  $h1.ParagraphFormat.SpaceBefore = 16; $h1.ParagraphFormat.SpaceAfter = 6; $h1.ParagraphFormat.KeepWithNext = -1
+  $b = $h1.ParagraphFormat.Borders.Item(-3); $b.LineStyle = 1; $b.LineWidth = 4; $b.Color = 0x999999
+  $e = $d.Styles.Add('Lebenslauf-Eintrag', 1)
+  $e.BaseStyle = $std.NameLocal
+  $e.ParagraphFormat.LeftIndent = 4.5 * $CM; $e.ParagraphFormat.FirstLineIndent = -4.5 * $CM
+  $e.ParagraphFormat.TabStops.Add(4.5 * $CM) | Out-Null
+  $e.ParagraphFormat.SpaceAfter = 2
+  $e.NextParagraphStyle = $e.NameLocal
+
+  $s.Font.Size = 22; $s.Font.Bold = 1; $s.Font.Color = 0x3A3A3A; P $s 'Vorname Nachname'
+  $s.Font.Size = 11; $s.Font.Bold = 0; $s.Font.Color = 0x666666; P $s 'Gewünschte Position'
+  $s.Font.Color = -16777216
+  function E($date, $text, [switch]$bold) {
+    $s.Style = $e
+    $s.TypeText($date + "`t")
+    if ($bold) { $s.Font.Bold = 1; $s.TypeText($text); $s.Font.Bold = 0 } else { $s.TypeText($text) }
+    $s.TypeParagraph()
+  }
+  function Detail($text) { $s.Style = $e; $s.TypeText("`t" + $text); $s.TypeParagraph() }
+  function Gap() { $s.Style = $e; $s.ParagraphFormat.SpaceAfter = 0; $s.TypeParagraph() }
+
+  P $s 'Persönliche Daten' $h1
+  E 'Anschrift' 'Straße Nr., PLZ Ort'
+  E 'Telefon' '0123 456789'
+  E 'E-Mail' 'vorname.nachname@example.de'
+  E 'Profil' 'optional: LinkedIn/XING oder Portfolio'
+  P $s 'Berufserfahrung' $h1
+  E 'MM/JJJJ – heute' 'Positionsbezeichnung, Unternehmen, Ort' -bold
+  Detail '• Wichtigste Aufgabe oder Verantwortung'
+  Detail '• Erfolg mit messbarem Ergebnis'
+  Gap
+  E 'MM/JJJJ – MM/JJJJ' 'Positionsbezeichnung, Unternehmen, Ort' -bold
+  Detail '• Wichtigste Aufgabe oder Verantwortung'
+  Detail '• Erfolg mit messbarem Ergebnis'
+  P $s 'Ausbildung' $h1
+  E 'MM/JJJJ – MM/JJJJ' 'Abschluss, Fachrichtung, Hochschule/Schule, Ort' -bold
+  Detail 'Schwerpunkte, Abschlussarbeit, Note (optional)'
+  Gap
+  E 'MM/JJJJ' 'Schulabschluss, Schule, Ort' -bold
+  P $s 'Kenntnisse' $h1
+  E 'Sprachen' 'Deutsch (Muttersprache), Englisch (C1), Französisch (B1)'
+  E 'IT' 'Programme und Systeme mit Kenntnisstand'
+  E 'Weitere' 'Führerschein, Zertifikate'
+  P $s 'Weiterbildung' $h1
+  E 'MM/JJJJ' 'Kurs oder Zertifikat, Anbieter'
+  P $s 'Engagement und Interessen' $h1
+  E 'seit JJJJ' 'Ehrenamt oder Interesse mit Bezug zur Stelle (optional)'
+  $s.Style = $std
+  P $s ''; P $s ''
+  P $s 'Ort, TT.MM.JJJJ'
+  P $s ''; P $s ''
+  $s.TypeText('Vorname Nachname')
+  Save-Doc $d 'lebenslauf.docx'
 }
 finally {
   $word.Quit()

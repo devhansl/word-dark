@@ -20,21 +20,26 @@ Prüfen: Flugmodus einschalten, App über das Symbol starten → sie muss normal
 
 | Aufgabe | So geht's |
 |---|---|
-| Neues Dokument / Vorlage | **Datei → Start**: Leeres Dokument (DIN A4), Brief (DIN 5008), Bericht, Protokoll |
+| Neues Dokument / Vorlage | **Datei → Start**: Leeres Dokument (DIN A4), Brief (DIN 5008), Bericht, Protokoll, **Bewerbung** (Anschreiben DIN 5008) und **Lebenslauf** (tabellarisch, antichronologisch, ohne Fotofeld, ATS-tauglich) |
 | Dokument öffnen | **Datei → Öffnen** (Strg+O); zuletzt verwendete Dokumente bleiben offline unter **Datei → Start** |
 | Speichern / Teilen | **Strg+S** bzw. Diskettensymbol: überschreibt die geöffnete Datei direkt (Anzeige „● Datei“ in der Titelleiste); sonst neue Datei bzw. Ordner Downloads. **Datei → Speichern unter / Teilen …** |
 | PDF erstellen | **Datei → Als PDF exportieren** (Strg+P) → im Druckdialog **„Als PDF speichern“** |
 | Schrift, Größe, Farbe | **Start → Schriftart**; Hoch-/Tiefgestellt, Groß-/Kleinschreibung (Aa) |
 | Absatz | **Start → Absatz** (Ausrichtung, Listen, Zeilenabstand, Schieberegler-Symbol = Absatzdialog in cm/pt) |
-| Formatvorlagen | **Start → Formatvorlagen** (Standard, Überschrift 1–3, Titel …) |
+| Formatvorlagen | **Start → Formatvorlagen** (Standard, Überschrift 1–3, Titel …); Pinsel-Menü daneben: **Neue Formatvorlage aus Markierung**, **Vorlage an Markierung anpassen** |
 | Seite einrichten | **Layout → Seite einrichten**: Papierformat (DIN A3–A6, B5, DIN lang …), Ränder, Kopf-/Fußzeilenabstand – alles in cm |
-| Einzüge und Abstände | **Layout → Absatz**: Einzug links/rechts (cm), Abstand vor/nach (pt) direkt eingeben |
-| Tabellen | **Einfügen → Tabelle**; in der Tabelle erscheint **Tabellenlayout** |
-| Bilder | **Einfügen → Bilder** (stehen frei in eigener Zeile). Bild antippen → Leiste: links/mitte/rechts, kleiner/größer, löschen. Erneut antippen und **ziehen** zum Verschieben; Pfeiltasten = feines Verschieben; Entf löscht. Breite in cm unter **Bildformat** |
+| Einzüge und Abstände | **Layout → Absatz**: Einzug links/rechts (cm), Abstand vor/nach (pt) direkt eingeben. Absatzdialog, Reiter **Zeilen- und Seitenumbruch**: Absatzkontrolle, nicht trennen, zusammenhalten, Seitenumbruch oberhalb |
+| Seitenoptionen | **Layout → Seitenoptionen** (auch **Einfügen → Optionen**): erste Seite anders, gerade/ungerade, Seitenzahlformat (I, a …) und Startnummer, vertikale Ausrichtung, Seitenrahmen, Zeilennummern; Schnellmenüs **Zeilennummern** und **Seitenrahmen** |
+| Tabellen | **Einfügen → Tabelle** bzw. **Text in Tabelle**; in der Tabelle erscheint **Tabellenlayout**: Zeilenhöhe (cm), vertikale Ausrichtung, Überschriften wiederholen, **Sortieren** (nach Spalte am Cursor), Tabelle teilen, in Text konvertieren |
+| Bilder | **Einfügen → Bilder** (stehen frei in eigener Zeile). Bild antippen → Leiste: links/mitte/rechts, kleiner/größer, löschen. Erneut antippen und **ziehen** zum Verschieben; Pfeiltasten = feines Verschieben; Entf löscht. Breite in cm, **Drehen/Spiegeln**, **Zuschneiden**, **Alternativtext** unter **Bildformat** |
 | Kopf-/Fußzeile, Seitenzahlen | **Einfügen → Kopfzeile / Fußzeile**: drei Bereiche links/Mitte/rechts (mit Tab wechseln). **Seitenzahl**: Position wählen, dann Format (auch „Seite 1 von 3“); es gibt immer nur eine Seitenzahl, ein Positionswechsel verschiebt sie |
 | Datum, Sonderzeichen | **Einfügen → Datum / Symbol** (€, §, „“, –, Pfeile, Griechisch …) |
-| Inhaltsverzeichnis, Fußnoten | **Verweise** |
-| Kommentare, Änderungen nachverfolgen | **Überprüfen** (Annehmen/Ablehnen, alle annehmen) |
+| Inhaltsverzeichnis, Fußnoten | **Verweise**; **Optionen**: Zahlenformat, Beginn, Nummerierung je Seite/Abschnitt |
+| Zitate, Literaturverzeichnis, Index | **Verweise → Zitat einfügen** (Quelle anlegen oder wählen), **Literaturverzeichnis**; **Eintrag festlegen**, **Index einfügen/aktualisieren** |
+| Links, Textmarken | **Einfügen → Link** (Strg+K; Webadresse, E-Mail oder Textmarke; vorhandenen Link bearbeiten/entfernen), **Textmarke** (setzen, anspringen, löschen) |
+| Formularfelder | **Einfügen → Formularfeld**: Kontrollkästchen, Auswahlliste, Datum, Textfeld |
+| Kommentare, Änderungen nachverfolgen | **Überprüfen** (Annehmen/Ablehnen, alle annehmen); **Kommentare anzeigen**: antworten, erledigen, löschen |
+| Dokument schützen | **Überprüfen → Bearbeitung einschränken**: nur lesen, nur Kommentare, nur nachverfolgte Änderungen, nur Formulare (ohne Kennwort, Word beachtet es) |
 | Rechtschreibung | rot unterstrichen; Rechtsklick bzw. lange tippen → Vorschlag; ein/aus unter **Überprüfen** |
 | Suchen / Ersetzen | **Strg+F** / **Strg+H** oder **Ansicht → Navigationsbereich** |
 | Wörter zählen | Statusleiste unten („… Wörter“ antippen) |
@@ -48,7 +53,7 @@ Prüfen: Flugmodus einschalten, App über das Symbol starten → sie muss normal
 | Beschriftung, Querverweis, Abbildungsverzeichnis | **Verweise → Beschriftungen** |
 | Thesaurus | **Überprüfen → Thesaurus** (Umschalt+F7); Wort antippen/markieren, Synonym antippen ersetzt es |
 | Dokumente vergleichen | **Überprüfen → Vergleichen**: andere Fassung wählen, Unterschiede erscheinen als Änderungen |
-| Lineal | **Ansicht → Lineal**: waagerecht und senkrecht in cm |
+| Lineal | **Ansicht → Lineal**: waagerecht und senkrecht in cm; Randmarken im senkrechten Lineal ziehen ändert oberen/unteren Seitenrand |
 | Lese-/Fokusmodus | **Ansicht → Lesemodus / Fokusmodus** (Esc beendet) |
 | Eigenschaften | **Datei → Info**: Titel, Thema, Autor, Stichwörter (werden beim Speichern in die Datei geschrieben) |
 | Export Text/HTML/Markdown | **Datei → Exportieren** |
@@ -66,7 +71,7 @@ Strg+N Neu · Strg+O Öffnen · Strg+S Speichern · Strg+P PDF · Strg+F Suchen 
 Strg+B/I/U Fett/Kursiv/Unterstrichen · Strg++ hochgestellt · Strg+# tiefgestellt · Umschalt+F3 Groß-/Kleinschreibung ·
 Strg+L/E/R/J Ausrichtung · Strg+Umschalt+L Aufzählung · Strg+M / Strg+Umschalt+M Einzug · Strg+1/2/5 Zeilenabstand ·
 Strg+Alt+1/2/3 Überschrift · Strg+Umschalt+N Standard · Strg+Enter Seitenumbruch · Strg+Umschalt+> / < Schrift größer/kleiner ·
-Strg+Leertaste Zeichenformat löschen · Alt+Q Befehle suchen · Strg+Tab nächstes Dokument · Umschalt+F7 Thesaurus · Esc Lese-/Fokusmodus beenden · Entf (bei gewähltem Bild) Bild löschen · Pfeiltasten (bei gewähltem Bild) verschieben
+Strg+Leertaste Zeichenformat löschen · Alt+Q Befehle suchen · Strg+K Link · Strg+Tab nächstes Dokument · Umschalt+F7 Thesaurus · Esc Lese-/Fokusmodus beenden · Entf (bei gewähltem Bild) Bild löschen · Pfeiltasten (bei gewähltem Bild) verschieben
 
 ## 3. Bekannte Einschränkungen
 
@@ -89,5 +94,5 @@ Strg+Leertaste Zeichenformat löschen · Alt+Q Befehle suchen · Strg+Tab nächs
 - **Speicherplatz:** Die App belegt ≈ 30 MB; zuletzt verwendete Dokumente (max. 12) zusätzlich.
   Android kann bei Speichermangel Website-Daten löschen – die App bittet deshalb um dauerhaften Speicher.
 - **Nicht möglich mit der verwendeten Engine:** Textfelder, Formen und Initialen einfügen (vorhandene bleiben beim
-  Speichern erhalten) sowie Spaltenbreiten in cm (die Engine zeigt sie an, speichert sie aber nicht – daher nicht angeboten).
+  Speichern erhalten), Tabellen mit vertikal verbundenen Zellen sortieren (wie in Word) sowie Spaltenbreiten in cm (die Engine zeigt sie an, speichert sie aber nicht – daher nicht angeboten).
 - Kein Mehrbenutzer-Betrieb, keine Cloud-Synchronisation (bewusst: alles bleibt auf dem Gerät).

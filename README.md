@@ -47,6 +47,6 @@ nächsten Online-Start („Neue Version verfügbar“ → Aktualisieren).
 
 ## Weiterentwickeln
 
-- Neue Funktionen: Befehle des UI-Controllers (`useSuperDocCommand`) oder Document-API (`src/engine/docops.ts`).
+- Neue Funktionen: Befehle des UI-Controllers (`useSuperDocCommand`) oder Document-API (`src/engine/docops*.ts`).
 - Engine-Updates nur nach `npm run test:roundtrip` und `npm run test:e2e` übernehmen (Version in `package.json` ist fest).
 - Lizenzen: SuperDoc AGPL-3.0 (öffentlich gehostet → Quellcode öffentlich halten), Wörterbuch GPL-2.0/3.0, Schriften OFL/Apache.

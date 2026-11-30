@@ -141,7 +141,7 @@ try {
   await tab('Ansicht');
   await page.click('.ribbon button[aria-label="Lineal"]');
   await page.waitForTimeout(800);
-  const vr = await ev(() => ({ vis: !!document.querySelector('.vruler svg'), nums: document.querySelectorAll('.vruler text').length, h: window.__engine.ui.commands.get('ruler').getState().active }));
+  const vr = await ev(() => ({ vis: !!document.querySelector('.vruler .vr-handle'), nums: document.querySelectorAll('.vruler .vr-num').length, h: window.__engine.ui.commands.get('ruler').getState().active }));
   check('Senkrechtes und waagerechtes Lineal', vr.vis && vr.nums > 10 && vr.h === true, JSON.stringify(vr));
   await page.screenshot({ path: path.join(shots, 'phase10-lineal.png') });
   await page.click('.ribbon button[aria-label="Lesemodus"]');

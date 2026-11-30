@@ -13,6 +13,8 @@ export const TEMPLATES: [file: string, label: string, docName: string, hint: str
   ['brief-din5008.docx', 'Brief', 'Brief.docx', 'DIN 5008, Form B'],
   ['bericht.docx', 'Bericht', 'Bericht.docx', 'Titel, Überschriften'],
   ['protokoll.docx', 'Protokoll', 'Protokoll.docx', 'Tabelle, Aufgaben'],
+  ['bewerbung.docx', 'Bewerbung', 'Anschreiben.docx', 'Anschreiben, DIN 5008'],
+  ['lebenslauf.docx', 'Lebenslauf', 'Lebenslauf.docx', 'Tabellarisch, ATS-tauglich'],
 ];
 
 type View = 'home' | 'save' | 'export' | 'info';
