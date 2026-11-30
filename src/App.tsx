@@ -3,7 +3,7 @@ import { SuperDocUIProvider } from 'superdoc/ui/react';
 import { exportDocx, runCommand, type Engine } from './engine/engine';
 import { printDocument } from './engine/print';
 import { handleEditorShortcut } from './lib/shortcuts';
-import { ensureDocxName, pickDocx, saveBlob, shareBlob } from './lib/files';
+import { ensureDocxName, ensureWritePermission, pickDocx, saveBlob, shareBlob, writeToHandle } from './lib/files';
 import {
   addRecent, getDraft, listRecent, markDraftClean, clearDraft, requestPersistence, saveDraft, type Draft, type RecentDoc,
 } from './lib/storage';
@@ -19,6 +19,7 @@ import { changeCase, countText, toggleVertAlign, type CaseMode, type Counts } fr
 import { Modal } from './ui/dialogs';
 import { ImageTools } from './ui/ImageTools';
 import { log } from './lib/diaglog';
+import { setStyleSource } from './lib/docxstyles';
 import { installAutoformat } from './lib/autoformat';
 import { getSettings, saveSettings } from './lib/settings';
 
@@ -110,8 +111,14 @@ export function App() {
 
   const confirmDiscard = () => !dirty || confirm('Ungespeicherte Änderungen verwerfen?\n(Eine automatische Sicherung bleibt bis zum nächsten Bearbeiten erhalten.)');
 
-  const load = useCallback((blob: Blob | null, name: string, restored = false) => {
+  /** Geöffnete Datei auf dem Gerät (nur mit File System Access API) – Strg+S überschreibt sie. */
+  const fileHandle = useRef<FileSystemFileHandle | null>(null);
+  const [hasHandle, setHasHandle] = useState(false);
+  const setHandle = (h: FileSystemFileHandle | null) => { fileHandle.current = h; setHasHandle(!!h); };
+
+  const load = useCallback((blob: Blob | null, name: string, restored = false, handle: FileSystemFileHandle | null = null) => {
     clearTimeout(timer.current);
+    fileHandle.current = handle; setHasHandle(!!handle);
     ready.current = false;
     engine.current = null;
     setDirty(restored);
@@ -119,18 +126,19 @@ export function App() {
     setPages(0);
     setImageState(null);
     setDoc((d) => ({ id: d.id + 1, blob, name, restored }));
+    void setStyleSource(blob);
     setBackstage(false);
   }, []);
 
-  const openFile = useCallback((f: File | Blob, name: string) => {
-    load(f, name);
-    void addRecent(name, f).catch(() => {});
+  const openFile = useCallback((f: File | Blob, name: string, handle: FileSystemFileHandle | null = null) => {
+    load(f, name, false, handle);
+    void addRecent(name, f, handle).catch(() => {});
   }, [load]);
 
   const open = useCallback(async () => {
     if (!confirmDiscard()) return;
-    const f = await pickDocx();
-    if (f) openFile(f, f.name);
+    const picked = await pickDocx();
+    if (picked) openFile(picked.file, picked.file.name, picked.handle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, openFile]);
 
@@ -140,22 +148,38 @@ export function App() {
     load(await fetchTemplate(template), name);
   };
   // Beim Start leeres A4-Dokument laden (statt des US-Letter-Standards der Engine)
-  useEffect(() => { void fetchTemplate('leer.docx').then((b) => setDoc((d) => (d.id === 0 ? { ...d, id: 1, blob: b } : d))); }, []);
+  useEffect(() => { void fetchTemplate('leer.docx').then((b) => { void setStyleSource(b); setDoc((d) => (d.id === 0 ? { ...d, id: 1, blob: b } : d)); }); }, []);
 
-  const save = useCallback(async (name = doc.name, share = false) => {
+  /**
+   * Speichern. mode 'save' (Strg+S): geöffnete Datei überschreiben, sonst wie „Speichern unter“.
+   * mode 'saveAs': neue Datei (Dateiauswahl oder Download). mode 'share': Teilen-Menü.
+   */
+  const save = useCallback(async (name = doc.name, mode: 'save' | 'saveAs' | 'share' = 'save') => {
     if (!engine.current) return;
+    const share = mode === 'share';
     try {
-      const file = ensureDocxName(name);
+      let file = ensureDocxName(name);
       const blob = await exportDocx(engine.current);
+      let where = '';
       if (share) await shareBlob(blob, file);
-      else if ((await saveBlob(blob, file)) === 'cancel') return;
+      else if (mode === 'save' && fileHandle.current) {
+        await writeToHandle(fileHandle.current, blob);
+        file = fileHandle.current.name;
+        where = ' (Datei überschrieben)';
+        log('info', 'Datei überschrieben', file);
+      } else {
+        const r = await saveBlob(blob, file);
+        if (r.result === 'cancel') return;
+        if (r.handle) { setHandle(r.handle); file = r.name ?? file; where = ' (auf dem Gerät)'; }
+        else where = ' (Ordner Downloads)';
+      }
       setDoc((d) => ({ ...d, name: file }));
       setDirty(false);
       setBackstage(false);
       clearTimeout(timer.current);
       await markDraftClean().catch(() => {});
-      await addRecent(file, blob).catch(() => {});
-      notify(share ? 'Dokument geteilt.' : `Gespeichert: ${file}`);
+      await addRecent(file, blob, fileHandle.current).catch(() => {});
+      notify(share ? 'Dokument geteilt.' : `Gespeichert: ${file}${where}`);
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
       console.error(e);
@@ -221,7 +245,7 @@ export function App() {
     const lq = (window as any).launchQueue;
     lq?.setConsumer(async (p: { files?: FileSystemFileHandle[] }) => {
       const h = p.files?.[0];
-      if (h) { const f = await h.getFile(); openFile(f, f.name); }
+      if (h) { const f = await h.getFile(); openFile(f, f.name, h); }
     });
   }, [openFile]);
 
@@ -255,7 +279,7 @@ export function App() {
       const blob = await exportDocx(e);
       const wasDirty = dirtyRef.current;
       setSpellcheckState(on);
-      load(blob, nameRef.current, wasDirty);
+      load(blob, nameRef.current, wasDirty, fileHandle.current);
     } else setSpellcheckState(on);
   }, [load]);
 
@@ -271,7 +295,7 @@ export function App() {
     <SuperDocUIProvider>
      <AppContext.Provider value={{ notify, image, setImage, navOpen, setNavOpen, insertImage, spellcheck, setSpellcheck }}>
       <div className="app">
-        <TitleBar name={doc.name} dirty={dirty} autoSavedAt={autoSavedAt} onSave={() => void save()} />
+        <TitleBar name={doc.name} linked={hasHandle} dirty={dirty} autoSavedAt={autoSavedAt} onSave={() => void save()} />
         <Ribbon tab={tab} onTab={setTab} onFile={() => setBackstage(true)} />
         {recovery && (
           <div className="infobar" role="alert">
@@ -308,8 +332,15 @@ export function App() {
       )}
       {backstage && (
         <Backstage name={doc.name} recent={recent} onClose={() => setBackstage(false)} onNew={(t, n) => void newDoc(t, n)} onOpen={() => void open()}
-          onOpenRecent={(r) => { if (confirmDiscard()) openFile(r.blob, r.name); }}
-          onSave={(n) => void save(n)} onShare={(n) => void save(n, true)} onPrint={() => void print()} />
+          onOpenRecent={async (r) => {
+            if (!confirmDiscard()) return;
+            // Mit gespeichertem Handle die aktuelle Fassung vom Gerät laden (Strg+S überschreibt dann wieder)
+            if (r.handle && await ensureWritePermission(r.handle).catch(() => false)) {
+              try { const f = await r.handle.getFile(); openFile(f, f.name, r.handle); return; } catch { /* Datei verschoben/gelöscht */ }
+            }
+            openFile(r.blob, r.name);
+          }}
+          onSave={(n) => void save(n, 'saveAs')} onShare={(n) => void save(n, 'share')} onPrint={() => void print()} />
       )}
       {toast && (
         <div className={`toast${toast.error ? ' error' : ''}`} role="status">

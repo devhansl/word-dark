@@ -8,18 +8,20 @@ import { clampZoom, ZOOM_MAX, ZOOM_MIN } from '../lib/zoom';
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
-export function TitleBar({ name, dirty, autoSavedAt, onSave }: { name: string; dirty: boolean; autoSavedAt: number | null; onSave: () => void }) {
+export function TitleBar({ name, linked, dirty, autoSavedAt, onSave }: { name: string; linked: boolean; dirty: boolean; autoSavedAt: number | null; onSave: () => void }) {
   const undo = useSuperDocCommand('undo');
   const redo = useSuperDocCommand('redo');
   return (
     <header className="titlebar">
       <img className="logo" src="./icons/icon-192.png" alt="" />
+      <span className="appname">Vice<em>Word</em></span>
       <div className="qa">
         <Btn icon={Save} label="Speichern (Strg+S)" onClick={onSave} />
         <Btn icon={Undo2} label="Rückgängig (Strg+Z)" disabled={!undo.enabled} onClick={() => undo.execute()} />
         <Btn icon={Redo2} label="Wiederholen (Strg+Y)" disabled={!redo.enabled} onClick={() => redo.execute()} />
       </div>
-      <span className="docname" title={name}>{name}</span>
+      <span className="docname" title={linked ? `${name} – Strg+S speichert direkt in diese Datei` : name}>{name}</span>
+      {linked && <span className="linked" title="Mit Datei auf dem Gerät verbunden: Strg+S überschreibt sie">● Datei</span>}
       <span className={`state${dirty ? ' dirty' : ''}`}
         title={dirty ? 'Änderungen sind noch nicht als Datei gespeichert. Eine automatische Sicherung liegt lokal auf dem Gerät.' : undefined}>
         {dirty ? `• Nicht gespeichert${autoSavedAt ? ` · gesichert ${hhmm(autoSavedAt)}` : ''}` : 'Gespeichert'}

@@ -1,4 +1,4 @@
-# Word Dark – Anleitung
+# ViceWord – Anleitung
 
 ## 1. Installation auf dem Galaxy Tab S11 Ultra
 
@@ -8,7 +8,7 @@ Adresse der App: **https://devhansl.github.io/word-dark/**
 2. **https://devhansl.github.io/word-dark/** aufrufen und warten, bis ein leeres Dokument erscheint.
 3. Etwa **30 Sekunden online bleiben** – in dieser Zeit lädt die App alle Dateien für den Offline-Betrieb (≈ 30 MB).
 4. Menü **⋮** (oben rechts) → **„Zum Startbildschirm hinzufügen“** bzw. **„App installieren“** → **Installieren**.
-5. Die App startet ab jetzt über das Symbol „Word Dark“ – ohne Adressleiste, auch ohne Internet.
+5. Die App startet ab jetzt über das Symbol „ViceWord“ – ohne Adressleiste, auch ohne Internet.
 
 Prüfen: Flugmodus einschalten, App über das Symbol starten → sie muss normal öffnen.
 
@@ -22,7 +22,7 @@ Prüfen: Flugmodus einschalten, App über das Symbol starten → sie muss normal
 |---|---|
 | Neues Dokument / Vorlage | **Datei → Start**: Leeres Dokument (DIN A4), Brief (DIN 5008), Bericht, Protokoll |
 | Dokument öffnen | **Datei → Öffnen** (Strg+O); zuletzt verwendete Dokumente bleiben offline unter **Datei → Start** |
-| Speichern / Teilen | Diskettensymbol oder **Strg+S** (Ordner Downloads); **Datei → Speichern unter → Teilen …** |
+| Speichern / Teilen | **Strg+S** bzw. Diskettensymbol: überschreibt die geöffnete Datei direkt (Anzeige „● Datei“ in der Titelleiste); sonst neue Datei bzw. Ordner Downloads. **Datei → Speichern unter / Teilen …** |
 | PDF erstellen | **Datei → Als PDF exportieren** (Strg+P) → im Druckdialog **„Als PDF speichern“** |
 | Schrift, Größe, Farbe | **Start → Schriftart**; Hoch-/Tiefgestellt, Groß-/Kleinschreibung (Aa) |
 | Absatz | **Start → Absatz** (Ausrichtung, Listen, Zeilenabstand, Schieberegler-Symbol = Absatzdialog in cm/pt) |
@@ -31,7 +31,7 @@ Prüfen: Flugmodus einschalten, App über das Symbol starten → sie muss normal
 | Einzüge und Abstände | **Layout → Absatz**: Einzug links/rechts (cm), Abstand vor/nach (pt) direkt eingeben |
 | Tabellen | **Einfügen → Tabelle**; in der Tabelle erscheint **Tabellenlayout** |
 | Bilder | **Einfügen → Bilder** (stehen frei in eigener Zeile). Bild antippen → Leiste: links/mitte/rechts, kleiner/größer, löschen. Erneut antippen und **ziehen** zum Verschieben; Pfeiltasten = feines Verschieben; Entf löscht. Breite in cm unter **Bildformat** |
-| Kopf-/Fußzeile, Seitenzahlen | **Einfügen → Kopfzeile / Fußzeile / Seitenzahl** (auch „Seite 1 von 3“, „1 / 3“) |
+| Kopf-/Fußzeile, Seitenzahlen | **Einfügen → Kopfzeile / Fußzeile**: drei Bereiche links/Mitte/rechts (mit Tab wechseln). **Seitenzahl**: Position wählen, dann Format (auch „Seite 1 von 3“); es gibt immer nur eine Seitenzahl, ein Positionswechsel verschiebt sie |
 | Datum, Sonderzeichen | **Einfügen → Datum / Symbol** (€, §, „“, –, Pfeile, Griechisch …) |
 | Inhaltsverzeichnis, Fußnoten | **Verweise** |
 | Kommentare, Änderungen nachverfolgen | **Überprüfen** (Annehmen/Ablehnen, alle annehmen) |
@@ -56,7 +56,7 @@ Strg+Leertaste Zeichenformat löschen · Entf (bei gewähltem Bild) Bild lösche
 
 ## 3. Bekannte Einschränkungen
 
-- **Speichern erzeugt eine neue Datei** (Downloads). Android-Chrome kann die Originaldatei nicht direkt überschreiben.
+- **Direktes Überschreiben** (Strg+S) braucht Chrome mit Dateizugriff (Android ab Chrome 132). Ohne diese Funktion wird eine neue Datei in „Downloads“ gespeichert.
 - **Formaterhalt:** Im Test (Text, Listen, Tabellen, Bilder, Kopf-/Fußzeilen, Inhaltsverzeichnis, Fußnoten, Kommentare,
   Textfelder, Änderungsverfolgung, Formeln) blieben alle Elemente nach Bearbeiten und Speichern erhalten. Sehr komplexe
   Dokumente (SmartArt, Diagramme, Makros, eingebettete Objekte) wurden nicht getestet – wichtige Dokumente vor dem

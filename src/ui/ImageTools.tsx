@@ -42,6 +42,8 @@ export function ImageTools({ engine }: { engine: () => Engine | null }) {
     const down = async (ev: PointerEvent) => {
       const t = ev.target as HTMLElement;
       if (t.closest?.('.img-toolbar')) return;
+      // Ziehpunkte an Ecken/Kanten: Größe ändern übernimmt die Engine, nicht verschieben
+      if (t.closest?.('[class*="resize-handle"]')) return;
       if (!t.closest?.('.sd-host')) return;
       const el = t.closest<HTMLElement>('[data-sd-image-id]');
       const e = engine();

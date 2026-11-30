@@ -518,3 +518,75 @@ body { font-size: 12.5px; letter-spacing: .005em; }
 .comments-dialog textarea, .comments-dialog input, .comment-entry, .new-comment-input-wrapper {
   background: #101114 !important; color: var(--text) !important; border-color: var(--border-strong) !important;
 }
+
+/* Dokumenttext darf keine Oberflächen-Typografie erben (sonst weicht der Cursor von der Textposition ab) */
+.sd-host, .print-root, .print-stage {
+  letter-spacing: normal !important; font-size: 16px; font-variant-numeric: normal; font-feature-settings: normal;
+  -webkit-font-smoothing: auto; text-rendering: auto;
+}
+.titlebar .linked { font-size: 11px; color: var(--accent-strong); }
+
+/* =====================================================================
+   Feinabstimmung nach SolidCraft-Bildschirmfoto: Schiefergrau-Blau, gefüllte Registerkarten-Pille,
+   blaue Werkzeugsymbole, flache Arbeitsfläche, blaue Primärschaltflächen.
+   ===================================================================== */
+:root {
+  --bg-title: #1c1f25;
+  --bg-tabs: #1c1f25;
+  --bg-ribbon: #1c1f25;
+  --bg-app: #1c1f25;
+  --bg-canvas: #2a2e36;
+  --bg-panel: #22252c;
+  --bg-popover: #262a31;
+  --bg-hover: #2e333c;
+  --bg-active: #353b46;
+  --bg-pressed: #2c4466;
+  --border: #2f333b;
+  --border-strong: #3b404a;
+  --text: #dde1e7;
+  --text-dim: #a3aab6;
+  --text-faint: #7b8391;
+  --accent: #3d8bfd;
+  --accent-strong: #6aa8ff;
+  --accent-soft: rgba(61, 139, 253, .45);
+  --icon: #5ea2ff;
+}
+.titlebar { height: 34px; background: var(--bg-title); }
+.titlebar .appname { font-weight: 700; font-size: 12.5px; color: #e9edf3; letter-spacing: .01em; white-space: nowrap; }
+.titlebar .appname em { font-style: normal; color: #ff5fa2; }
+.tabs { height: 34px; align-items: center; gap: 2px; padding: 0 8px; border-bottom: 0; background: var(--bg-tabs); }
+.tab {
+  height: 26px; padding: 0 12px; border-radius: 5px; text-transform: none; letter-spacing: 0;
+  font-size: 12.5px; font-weight: 500; color: var(--text-dim);
+}
+.tab:hover { background: var(--bg-hover); color: var(--text); }
+.tab.active { background: var(--bg-pressed); color: #fff; box-shadow: none; }
+.tab.file { color: var(--text); }
+.tab.file:hover { background: var(--bg-hover); }
+.tab.context { color: #ffb86b; }
+.tab.context.active { background: #4a3a22; color: #ffd7a8; box-shadow: none; }
+.ribbon {
+  background: var(--bg-ribbon); box-shadow: none; border-bottom: 1px solid #0f1115; min-height: 90px;
+}
+.group { border-right: 1px solid var(--border); }
+.group-body { justify-content: center; }
+.group-label { text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--text-faint); }
+.rb { color: var(--text); }
+.rb svg { color: var(--icon); }
+.rb.large { font-size: 11.5px; color: var(--text); }
+.rb.large svg { color: var(--icon); }
+.rb:disabled svg { color: var(--text-faint); }
+.rb.on { background: var(--bg-pressed); border-color: transparent; color: #fff; }
+.rb.on svg { color: #9cc8ff; }
+.titlebar .qa .rb svg { color: var(--text-dim); }
+.canvas { background: var(--bg-canvas); }
+.canvas .superdoc-page { box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.35) !important; }
+.statusbar { background: var(--bg-title); border-top: 1px solid #0f1115; }
+.btn.primary { background: #2f7de1; border-color: #2f7de1; color: #fff; }
+.btn.primary:hover { background: #3d8bfd; }
+.modal { background: var(--bg-panel) !important; }
+.modal h3 { font-size: 14px; }
+.navpane { margin: 8px 0 8px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel); }
+.style-tile.on { background: var(--bg-pressed); border-color: transparent; }
+.backstage nav { background: var(--bg-panel); }
+.style-gallery { background: var(--bg-panel) !important; }

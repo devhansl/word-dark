@@ -15,7 +15,8 @@ export async function start({ port = 5185, offlineSave = true } = {}) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${port}` });
   const page = await ctx.newPage();
   page.setDefaultTimeout(30000);
-  if (offlineSave) await page.addInitScript(() => { delete window.showSaveFilePicker; });
+  // Standard: ohne File System Access API (klassischer Dateidialog/Download); fsAccess-Test simuliert sie gezielt
+  if (offlineSave) await page.addInitScript(() => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; });
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
   page.on('pageerror', (e) => errors.push('PAGEERROR ' + String(e).slice(0, 300)));

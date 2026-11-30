@@ -117,6 +117,7 @@ export function ParagraphDialog({ onClose }: { onClose: () => void }) {
   const host = useSuperDocHost() as unknown as Engine | null;
   const op = useOp();
   const [f, setF] = useState({ left: '', right: '', special: 'none', specialBy: '', before: '', after: '', mode: 'single' as LineMode, at: '' });
+  const [initial, setInitial] = useState<typeof f | null>(null);
   useEffect(() => {
     if (!host) return;
     void readParagraphFormat(host).then((p) => {
@@ -128,7 +129,8 @@ export function ParagraphDialog({ onClose }: { onClose: () => void }) {
         mode = l === 1 ? 'single' : l === 1.15 ? '1.15' : l === 1.5 ? '1.5' : l === 2 ? 'double' : 'multiple';
         if (mode === 'multiple') at = de(l);
       }
-      setF({ left: de(p.left ?? 0), right: de(p.right ?? 0), special, specialBy: de(p.firstLine || p.hanging || 0), before: de(p.before ?? 0, 1), after: de(p.after ?? 0, 1), mode, at });
+      const v = { left: de(p.left ?? 0), right: de(p.right ?? 0), special, specialBy: de(p.firstLine || p.hanging || 0), before: de(p.before ?? 0, 1), after: de(p.after ?? 0, 1), mode, at };
+      setF(v); setInitial(v);
     });
   }, [host]);
   const set = (k: keyof typeof f) => (x: string) => setF({ ...f, [k]: x });
@@ -139,12 +141,17 @@ export function ParagraphDialog({ onClose }: { onClose: () => void }) {
         multiple: [num(f.at) || 1, 'auto'], exact: [num(f.at) || 12, 'exact'], atLeast: [num(f.at) || 12, 'atLeast'],
       };
       const by = num(f.specialBy) || 0;
+      // Nur geänderte Werte anwenden – sonst würden Vorlagenwerte als direkte Formatierung festgeschrieben.
+      const ch = (k: keyof typeof f) => !initial || f[k] !== initial[k];
+      const out: Parameters<typeof setParagraphFormat>[1] = {};
+      if (ch('left')) out.left = num(f.left) || 0;
+      if (ch('right')) out.right = num(f.right) || 0;
+      if (ch('special') || ch('specialBy')) { out.firstLine = f.special === 'first' ? by : 0; out.hanging = f.special === 'hanging' ? by : 0; }
+      if (ch('before')) out.before = num(f.before) || 0;
+      if (ch('after')) out.after = num(f.after) || 0;
+      if (ch('mode') || ch('at')) { out.line = line[f.mode][0]; out.lineRule = line[f.mode][1]; }
       onClose();
-      void op((e) => setParagraphFormat(e, {
-        left: num(f.left) || 0, right: num(f.right) || 0,
-        firstLine: f.special === 'first' ? by : 0, hanging: f.special === 'hanging' ? by : 0,
-        before: num(f.before) || 0, after: num(f.after) || 0, line: line[f.mode][0], lineRule: line[f.mode][1],
-      }));
+      if (Object.keys(out).length) void op((e) => setParagraphFormat(e, out));
     }}>
       <h4>Einzug</h4>
       <div className="grid2">

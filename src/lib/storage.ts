@@ -1,7 +1,7 @@
 /** Lokale Ablage in IndexedDB: automatische Sicherung (Wiederherstellung) und zuletzt verwendete Dokumente. */
 
 export interface Draft { name: string; blob: Blob; savedAt: number; clean: boolean; }
-export interface RecentDoc { name: string; blob: Blob; openedAt: number; size: number; }
+export interface RecentDoc { name: string; blob: Blob; openedAt: number; size: number; handle?: FileSystemFileHandle | null; }
 
 const DB_NAME = 'word-dark';
 const MAX_RECENT = 12;
@@ -50,8 +50,8 @@ export async function listRecent(): Promise<RecentDoc[]> {
   return all.sort((a, b) => b.openedAt - a.openedAt);
 }
 
-export async function addRecent(name: string, blob: Blob) {
-  await tx('recent', 'readwrite', (s) => s.put({ name, blob, openedAt: Date.now(), size: blob.size } satisfies RecentDoc));
+export async function addRecent(name: string, blob: Blob, handle: FileSystemFileHandle | null = null) {
+  await tx('recent', 'readwrite', (s) => s.put({ name, blob, openedAt: Date.now(), size: blob.size, handle } satisfies RecentDoc));
   const all = await listRecent();
   for (const old of all.slice(MAX_RECENT)) await removeRecent(old.name);
 }

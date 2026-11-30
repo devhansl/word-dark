@@ -45,7 +45,7 @@ export function clearLog() { entries = []; persist(); }
 /** Protokoll als Text inkl. Geräteangaben (zum Kopieren/Teilen). */
 export function logReport(): string {
   const head = [
-    `Word Dark ${__APP_VERSION__}`,
+    `ViceWord ${__APP_VERSION__}`,
     `Gerät: ${navigator.userAgent}`,
     `Bildschirm: ${screen.width}×${screen.height} @${devicePixelRatio}, Fenster ${innerWidth}×${innerHeight}`,
     `Installiert: ${matchMedia('(display-mode: standalone)').matches ? 'ja' : 'nein'} · Offline-Cache: ${navigator.serviceWorker?.controller ? 'aktiv' : 'nein'}`,

@@ -1,8 +1,8 @@
 /** Ribbon-Registerkarten: Einfügen, Layout, Verweise, Ansicht sowie Tabellen- und Bildwerkzeuge. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Engine } from '../engine/engine';
 import {
-  insertPageNumbers, insertTextAtCursor, type PageNumberStyle,
+  insertTextAtCursor,
   alignImage, applyPageSetup, imageIdFromDomId, imageWidthCm, PAPER_CM, readPageSetup, readParagraphFormat, setImageWidthCm, setParagraphFormat,
 } from '../engine/docops2';
 import {
@@ -14,10 +14,11 @@ import {
 import { useSuperDocCommand, useSuperDocHost, useSuperDocSelection, useSuperDocZoom } from 'superdoc/ui/react';
 import { PageSetupDialog, ParagraphDialog, TextPrompt } from './dialogs';
 import { addComment, insertNote } from '../engine/docops3';
+import { openHeaderFooter, placePageNumber, removeAllPageNumbers, type PageNumberStyle } from '../engine/headerzones';
 import { Btn, Cmd, Dropdown, Group } from './controls';
 import { useApp, useOp } from './AppContext';
 import {
-  CM_PER_INCH, deleteImage, editHeaderFooter, insertPageBreak, insertSectionBreak, removePageNumbers,
+  CM_PER_INCH, deleteImage, insertPageBreak, insertSectionBreak,
   scaleImage, setCellShading, setColumns, setImageWrap, setMargins, setOrientation, setTableBorders,
   updateTocs, type WrapType,
 } from '../engine/docops';
@@ -36,8 +37,8 @@ export function InsertTab() {
       <Group label="Illustrationen"><Btn icon={Image} label="Bilder" large onClick={insertImage} /></Group>
       <Group label="Links"><Cmd id="link" icon={Link} label="Link" large /></Group>
       <Group label="Kopf- und Fußzeile">
-        <Btn icon={PanelTop} label="Kopfzeile" large onClick={() => op((e) => editHeaderFooter(e, 'header'))} />
-        <Btn icon={PanelBottom} label="Fußzeile" large onClick={() => op((e) => editHeaderFooter(e, 'footer'))} />
+        <Btn icon={PanelTop} label="Kopfzeile" large onClick={() => op((e) => openHeaderFooter(e, 'header'))} />
+        <Btn icon={PanelBottom} label="Fußzeile" large onClick={() => op((e) => openHeaderFooter(e, 'footer'))} />
         <PageNumberMenu />
       </Group>
       <Group label="Text">
@@ -93,10 +94,10 @@ function PageNumberMenu() {
           <div className="pop-title" style={{ marginTop: 10 }}>Format</div>
           <div className="menu">
             {PN_STYLES.map(([st, label]) => (
-              <button key={st} onClick={() => { close(); void op((e) => insertPageNumbers(e, kind, align, st), 'Seitenzahlen eingefügt.'); }}>{label}</button>
+              <button key={st} onClick={() => { close(); void op((e) => placePageNumber(e, kind, align, st), 'Seitenzahl gesetzt.'); }}>{label}</button>
             ))}
             <hr />
-            <button onClick={() => { close(); void op(removePageNumbers, 'Seitenzahlen entfernt.'); }}>Seitenzahlen entfernen</button>
+            <button onClick={() => { close(); void op(removeAllPageNumbers, 'Seitenzahlen entfernt.'); }}>Seitenzahlen entfernen</button>
           </div>
         </div>
       )}
@@ -214,15 +215,21 @@ function ParagraphSpinners() {
   const sel = useSuperDocSelection();
   const op = useOp();
   const [v, setV] = useState({ left: '', right: '', before: '', after: '' });
+  const loaded = useRef(v);
   const blockId = (sel.selectionTarget as any)?.start?.blockId;
   useEffect(() => {
     if (!host || !blockId) return;
-    void readParagraphFormat(host).then((p) => setV({
-      left: fmtCm(Math.round((p.left ?? 0) * 100) / 100), right: fmtCm(Math.round((p.right ?? 0) * 100) / 100),
-      before: fmtCm(p.before ?? 0), after: fmtCm(p.after ?? 0),
-    }));
+    void readParagraphFormat(host).then((p) => {
+      const nv = {
+        left: fmtCm(Math.round((p.left ?? 0) * 100) / 100), right: fmtCm(Math.round((p.right ?? 0) * 100) / 100),
+        before: fmtCm(p.before ?? 0), after: fmtCm(p.after ?? 0),
+      };
+      loaded.current = nv; setV(nv);
+    });
   }, [host, blockId]);
   const apply = (k: keyof typeof v) => {
+    if (v[k] === loaded.current[k]) return; // unverändert: nichts festschreiben
+    loaded.current = { ...loaded.current, [k]: v[k] };
     const n = Number(v[k].replace(',', '.'));
     if (Number.isNaN(n)) return;
     void op((e) => setParagraphFormat(e, { [k]: n }));

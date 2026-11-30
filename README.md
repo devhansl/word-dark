@@ -1,6 +1,6 @@
-# Word Dark
+# ViceWord
 
-Offlinefähiger DOCX-Editor als PWA (Progressive Web App) für Android-Tablets, dunkles Word-ähnliches Design.
+**ViceWord – Leonida Office Suite**: offlinefähiger DOCX-Editor als PWA (Progressive Web App) für Android-Tablets, dunkles Design im Stil von SolidCraft. (Früherer Arbeitsname: Word Dark.)
 Bedienung, Installation auf dem Tablet und Einschränkungen: **[docs/ANLEITUNG.md](docs/ANLEITUNG.md)**.
 
 ## Technik

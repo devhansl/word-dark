@@ -9,7 +9,7 @@ function New-Icon([int]$size, [string]$name, [double]$pad) {
   $bmp = New-Object System.Drawing.Bitmap $size, $size
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAliasGridFit'
-  $g.Clear([System.Drawing.Color]::FromArgb(30, 31, 34))
+  $g.Clear([System.Drawing.Color]::FromArgb(28, 31, 37))
   $s = $size * (1 - 2 * $pad); $o = $size * $pad
   # Blatt
   $sheet = New-Object System.Drawing.RectangleF ($o + $s * 0.22), ($o + $s * 0.12), ($s * 0.56), ($s * 0.76)
@@ -21,7 +21,8 @@ function New-Icon([int]$size, [string]$name, [double]$pad) {
   $g.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(30, 31, 34))), $fold)
   $g.FillPolygon((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(180, 185, 195))), @((New-Object System.Drawing.PointF ($fx - $fs), $fy), (New-Object System.Drawing.PointF ($fx - $fs), ($fy + $fs)), (New-Object System.Drawing.PointF $fx, ($fy + $fs))))
   # Überschrift als Akzentbalken, darunter Textzeilen
-  $g.FillRectangle((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(91, 155, 213))), $o + $s * 0.30, $o + $s * 0.24, $s * 0.28, $s * 0.06)
+  $g.FillRectangle((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 95, 162))), $o + $s * 0.30, $o + $s * 0.24, $s * 0.28, $s * 0.06)
+  $g.FillRectangle((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(64, 196, 255))), $o + $s * 0.30, $o + $s * 0.315, $s * 0.16, $s * 0.025)
   $line = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(120, 125, 135))
   foreach ($i in 0..5) { $w = if ($i -eq 5) { 0.24 } else { 0.40 }; $g.FillRectangle($line, $o + $s * 0.30, $o + $s * (0.38 + $i * 0.075), $s * $w, $s * 0.03) }
   $g.Dispose(); $bmp.Save((Join-Path $dir $name), [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()

@@ -17,7 +17,7 @@ const ctx = await browser.newContext({ viewport: { width: 1480, height: 925 }, d
 const page = await ctx.newPage();
 page.setDefaultTimeout(30000);
 // Android-Chrome hat keine native Speichern-Dialog-API -> Download-Weg testen
-await page.addInitScript(() => { delete window.showSaveFilePicker; });
+await page.addInitScript(() => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; });
 const errors = [], external = new Set();
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
 page.on('requestfailed', (r) => errors.push('REQFAIL ' + new URL(r.url()).pathname + ' frame=' + (r.frame()?.url()?.slice(0,40)) + ' sw=' + !!r.serviceWorker() + ' type=' + r.resourceType() + ' method=' + r.method() + ' hdr=' + JSON.stringify(r.headers()).slice(0, 200)));

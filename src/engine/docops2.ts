@@ -3,6 +3,8 @@
  * Text an der Cursorposition, Bilder frei positionieren. Einheiten der API: Seiten = Zoll, Absätze = Twips, Bilder = Pixel.
  */
 import type { Engine } from './engine';
+import { prepareImage } from '../lib/image';
+import { styleSpacing } from '../lib/docxstyles';
 import {
   CM_PER_INCH, currentSections, doc, listSections, ok, removePageNumbers, setImageWrap, setPageNumbers, target, ui,
 } from './docops';
@@ -66,7 +68,10 @@ export async function setParagraphFormat(e: Engine, f: ParagraphFormat) {
   if (Object.keys(sp).length) await eachParagraph(e, (t) => doc(e).format.paragraph.setSpacing({ target: t, ...sp }));
 }
 
-/** Liest Einzüge/Abstände des Absatzes am Cursor (Engine liefert Punkt-Werte). */
+/**
+ * Liest die wirksamen Einzüge/Abstände des Absatzes am Cursor:
+ * direkte Werte (Engine, Punkt) haben Vorrang vor der Formatvorlage (styles.xml, Twips).
+ */
 export async function readParagraphFormat(e: Engine): Promise<ParagraphFormat> {
   try {
     const id = selectionTarget(e)?.start?.blockId;
@@ -74,15 +79,22 @@ export async function readParagraphFormat(e: Engine): Promise<ParagraphFormat> {
     let r = await doc(e).getNode({ kind: 'block', nodeType: 'paragraph', nodeId: id }).catch(() => null);
     if (!r?.node) r = await doc(e).getNode({ kind: 'block', nodeType: 'heading', nodeId: id }).catch(() => null);
     const props = r?.node?.paragraph?.props ?? r?.node?.heading?.props ?? {};
+    const info = (await doc(e).blocks.list({ nodeIds: [id] }).catch(() => null))?.blocks?.[0];
+    const st = styleSpacing(props.styleId ?? info?.styleId);
     const ind = props.indent ?? props.indentation ?? {}, sp = props.spacing ?? {};
-    const cm = (v: unknown) => (typeof v === 'number' ? Math.round((v / PT_PER_CM) * 100) / 100 : undefined);
-    const pt = (v: unknown) => (typeof v === 'number' ? Math.round(v * 10) / 10 : undefined);
-    const rule = sp.lineRule ?? 'auto';
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    // direkt: Punkt; Vorlage: Twips
+    const cm = (direct: unknown, twips: number | undefined) =>
+      typeof direct === 'number' ? r2(direct / PT_PER_CM) : twips != null ? r2(twips / TWIPS_PER_CM) : undefined;
+    const pt = (direct: unknown, twips: number | undefined) =>
+      typeof direct === 'number' ? Math.round(direct * 10) / 10 : twips != null ? Math.round(twips / 2) / 10 : undefined;
+    const rule = sp.lineRule ?? st.lineRule ?? 'auto';
     let line: number | undefined;
     if (typeof sp.line === 'number') line = rule === 'auto' ? (sp.line > 10 ? sp.line / 240 : sp.line) : sp.line;
+    else if (st.line != null) line = rule === 'auto' ? st.line / 240 : st.line / 20;
     return {
-      left: cm(ind.left), right: cm(ind.right), firstLine: cm(ind.firstLine), hanging: cm(ind.hanging),
-      before: pt(sp.before), after: pt(sp.after), lineRule: rule, line,
+      left: cm(ind.left, st.left), right: cm(ind.right, st.right), firstLine: cm(ind.firstLine, st.firstLine), hanging: cm(ind.hanging, st.hanging),
+      before: pt(sp.before, st.before), after: pt(sp.after, st.after), lineRule: rule, line,
     };
   } catch { return {}; }
 }
@@ -163,7 +175,8 @@ export async function getImage(e: Engine, imageId: string): Promise<any> {
 }
 
 /** Fügt ein Bild ein und stellt es frei (eigene Zeile „Oben und unten“, zentriert). */
-export async function insertImageFree(e: Engine, file: File): Promise<string | null> {
+export async function insertImageFree(e: Engine, original: File): Promise<string | null> {
+  const file = await prepareImage(original); // EXIF-Drehung übernehmen, große Fotos verkleinern
   const before = new Set((await listImages(e)).map((i) => i.sdImageId));
   const r = ui(e).commands.get('image').execute({ src: file });
   if (r === false || r?.ok === false) throw new Error('Bild konnte nicht eingefügt werden (nur PNG, JPEG, GIF).');

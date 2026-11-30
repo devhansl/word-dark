@@ -21,7 +21,7 @@ interface Props {
   onClose: () => void;
   onNew: (template: string, name: string) => void;
   onOpen: () => void;
-  onOpenRecent: (r: RecentDoc) => void;
+  onOpenRecent: (r: RecentDoc) => void | Promise<void>;
   onSave: (name: string) => void;
   onShare: (name: string) => void;
   onPrint: () => void;
@@ -90,7 +90,7 @@ export function Backstage({ name, recent, onClose, onNew, onOpen, onOpenRecent, 
         {view === 'info' && (
           <>
             <h1>Info</h1>
-            <p className="hint">Word Dark – Offline-Editor für DOCX-Dateien. Alle Dokumente bleiben auf diesem Gerät.</p>
+            <p className="hint">ViceWord – Leonida Office Suite. Offline-Editor für DOCX-Dateien; alle Dokumente bleiben auf diesem Gerät.</p>
             <p className="hint">Version {__APP_VERSION__}</p>
             <LogView />
           </>
@@ -109,7 +109,7 @@ function LogView() {
     try { await navigator.clipboard.writeText(logReport()); setMsg('Protokoll kopiert – z. B. in eine E-Mail einfügen.'); }
     catch { setMsg('Kopieren nicht möglich – bitte „Teilen“ verwenden.'); }
   };
-  const share = async () => { try { await navigator.share({ title: 'Word Dark – Protokoll', text: logReport() }); } catch { /* abgebrochen */ } };
+  const share = async () => { try { await navigator.share({ title: 'ViceWord – Protokoll', text: logReport() }); } catch { /* abgebrochen */ } };
   return (
     <>
       <h2>Fehlerprotokoll</h2>
