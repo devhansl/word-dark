@@ -35,7 +35,7 @@ export default defineConfig({
   plugins: [react(), serviceWorker()],
   define: {
     __APP_VERSION__: JSON.stringify(
-      `${JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')).version} (${new Date().toISOString().slice(0, 10)})`,
+      `${JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')).version} (${new Date().toLocaleString('de-AT', { timeZone: 'Europe/Vienna', dateStyle: 'medium', timeStyle: 'short' })})`,
     ),
   },
   build: {

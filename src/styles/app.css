@@ -679,3 +679,6 @@ body { font-size: 12.5px; letter-spacing: .005em; }
 .cmt-reply { margin-left: 12px; padding-left: 8px; border-left: 1px solid var(--border-strong); }
 .cmt-actions { display: flex; gap: 2px; align-items: center; margin-top: 6px; }
 .cmt-actions input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: #1f2023; color: var(--text); }
+
+.update-pill { margin-right: 10px; padding: 4px 12px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 12px var(--font-ui); cursor: pointer; }
+.update-pill:hover { filter: brightness(1.1); }

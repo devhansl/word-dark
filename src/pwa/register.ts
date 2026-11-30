@@ -4,7 +4,9 @@ export function registerServiceWorker(onUpdate: (activate: () => void) => void) 
   const run = async () => {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
-      const offer = (w: ServiceWorker) => onUpdate(() => w.postMessage('skipWaiting'));
+      // Neu laden nur, wenn der Nutzer das Update bestätigt hat (nicht bei der Erstinstallation).
+      let confirmed = false;
+      const offer = (w: ServiceWorker) => onUpdate(() => { confirmed = true; w.postMessage('skipWaiting'); });
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
       reg.addEventListener('updatefound', () => {
         const w = reg.installing;
@@ -12,10 +14,13 @@ export function registerServiceWorker(onUpdate: (activate: () => void) => void) 
           if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w);
         });
       });
-      // Nur nach einem bestätigten Update neu laden, nicht bei der Erstinstallation.
-      let reloaded = !navigator.serviceWorker.controller;
+      // Installierte App bleibt oft tagelang offen: beim Zurückholen in den Vordergrund und alle 30 min nach Updates sehen.
+      const check = () => { if (navigator.onLine) void reg.update().catch(() => {}); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      window.addEventListener('online', check);
+      setInterval(check, 30 * 60 * 1000);
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!reloaded) { reloaded = true; location.reload(); }
+        if (confirmed) { confirmed = false; location.reload(); }
       });
     } catch (e) {
       console.warn('Service Worker konnte nicht registriert werden', e);

@@ -8,7 +8,7 @@ import { clampZoom, ZOOM_MAX, ZOOM_MIN } from '../lib/zoom';
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
-export function TitleBar({ name, linked, dirty, autoSavedAt, onSave }: { name: string; linked: boolean; dirty: boolean; autoSavedAt: number | null; onSave: () => void }) {
+export function TitleBar({ name, linked, dirty, autoSavedAt, onSave, onUpdate }: { name: string; linked: boolean; dirty: boolean; autoSavedAt: number | null; onSave: () => void; onUpdate?: () => void }) {
   const undo = useSuperDocCommand('undo');
   const redo = useSuperDocCommand('redo');
   return (
@@ -27,6 +27,7 @@ export function TitleBar({ name, linked, dirty, autoSavedAt, onSave }: { name: s
         {dirty ? `• Nicht gespeichert${autoSavedAt ? ` · gesichert ${hhmm(autoSavedAt)}` : ''}` : 'Gespeichert'}
       </span>
       <span className="spacer" />
+      {onUpdate && <button className="update-pill" onClick={onUpdate} title="Neue Version von Blatt laden">Update verfügbar – neu laden</button>}
     </header>
   );
 }

@@ -88,8 +88,11 @@ export function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  useEffect(() => registerServiceWorker((activate) =>
-    notify('Eine neue Version ist verfügbar.', false, { label: 'Aktualisieren', run: activate })), [notify]);
+  const [update, setUpdate] = useState<null | (() => void)>(null);
+  useEffect(() => registerServiceWorker((activate) => {
+    setUpdate(() => activate);
+    notify('Eine neue Version ist verfügbar.', false, { label: 'Aktualisieren', run: activate });
+  }), [notify]);
 
   // Start: Speicher dauerhaft anfordern, nicht gesicherte Änderungen zur Wiederherstellung anbieten.
   useEffect(() => {
@@ -472,7 +475,8 @@ export function App() {
     <SuperDocUIProvider>
      <AppContext.Provider value={{ notify, image, setImage, navOpen, setNavOpen, insertImage, spellcheck, setSpellcheck, thesaurusOpen, setThesaurusOpen, commentsOpen, setCommentsOpen, rulers, setRulers, setFocusMode, readMode, setReadMode, compareDocs: () => void compareDocs() }}>
       <div className={`app${focusMode ? ' focus-mode' : ''}${readMode ? ' read-mode' : ''}`}>
-        <TitleBar name={doc.name} linked={hasHandle} dirty={dirty} autoSavedAt={autoSavedAt} onSave={() => void save()} />
+        <TitleBar name={doc.name} linked={hasHandle} dirty={dirty} autoSavedAt={autoSavedAt} onSave={() => void save()}
+          onUpdate={update ? () => { if (!dirtyRef.current || window.confirm('Blatt wird neu geladen. Nicht gespeicherte Änderungen werden danach zur Wiederherstellung angeboten. Jetzt aktualisieren?')) update(); } : undefined} />
         <Ribbon tab={tab} onTab={setTab} onFile={() => setBackstage(true)} onSearch={() => setPalette(true)} />
         {readMode && <div className="mode-bar">Lesemodus <button className="btn small" onClick={() => setReadMode(false)}>Bearbeiten</button></div>}
         <DocTabs tabs={tabs} active={activeKey} onSelect={(k) => void switchDoc(k)} onClose={(k) => void closeDoc(k)} onNew={() => void newDoc()} />
