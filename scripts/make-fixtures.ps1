@@ -136,5 +136,7 @@ try {
 }
 finally {
   $word.Quit()
+  # Autorennamen (Office-Benutzer) aus den Testdokumenten entfernen
+  node (Join-Path $PSScriptRoot 'anonymize-docx.mjs') $out
   [System.Runtime.InteropServices.Marshal]::ReleaseComObject($word) | Out-Null
 }
