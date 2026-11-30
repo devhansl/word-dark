@@ -1,0 +1,53 @@
+/** Bindet die DOCX-Engine in React ein. Ein neues Dokument erzwingt über `key` einen Neuaufbau. */
+import { useEffect, useRef, useState } from 'react';
+import { useSetSuperDoc } from 'superdoc/ui/react';
+import type { SuperDocHost } from 'superdoc/ui/react';
+import { destroyEditor, mountEditor, type Engine } from '../engine/engine';
+
+interface Props {
+  document: Blob | null;
+  onReady: (engine: Engine) => void;
+  onUpdate: () => void;
+  onPageCount: (n: number) => void;
+}
+
+let counter = 0;
+
+export function EditorHost({ document, onReady, onUpdate, onPageCount }: Props) {
+  const bind = useSetSuperDoc();
+  const [id] = useState(() => `sd-editor-${++counter}`);
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [error, setError] = useState('');
+  const cbs = useRef({ onReady, onUpdate, onPageCount });
+  cbs.current = { onReady, onUpdate, onPageCount };
+
+  useEffect(() => {
+    let alive = true;
+    const engine = mountEditor({
+      containerId: id,
+      document,
+      onReady: (e) => {
+        if (!alive) return;
+        bind(e as unknown as SuperDocHost);
+        setState('ready');
+        cbs.current.onReady(e);
+      },
+      onError: (err) => {
+        console.error('Engine-Fehler', err);
+        if (alive && state !== 'ready') { setError(String((err as Error)?.message ?? err)); setState('error'); }
+      },
+      onUpdate: () => alive && cbs.current.onUpdate(),
+      onPageCount: (n) => alive && cbs.current.onPageCount(n),
+    });
+    return () => { alive = false; destroyEditor(engine); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [document, id]);
+
+  return (
+    <div className="canvas">
+      <div id={id} className="sd-host" />
+      {state === 'loading' && <div className="loading">Dokument wird geladen …</div>}
+      {state === 'error' && <div className="error">Das Dokument konnte nicht geöffnet werden.<br />{error}</div>}
+    </div>
+  );
+}

@@ -7,9 +7,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "fixtures": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-fixtures.ps1"
+    "fixtures": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-fixtures.ps1",
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "test:roundtrip": "node spike/run.mjs superdoc",
+    "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-icons.ps1"
   },
   "dependencies": {
+    "@superdoc/fonts": "0.7.2",
+    "lucide-react": "1.84.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "superdoc": "2.36.0"
