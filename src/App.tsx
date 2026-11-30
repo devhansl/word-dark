@@ -14,8 +14,15 @@ import { EditorHost } from './ui/EditorHost';
 import { Ribbon, type TabId } from './ui/Ribbon';
 import { AppContext, type SelectedImage } from './ui/AppContext';
 import { NavPane } from './ui/NavPane';
-import { imageIdFromElement } from './engine/docops';
+import { insertImageFree } from './engine/docops2';
+import { ImageTools } from './ui/ImageTools';
+import { log } from './lib/diaglog';
+import { installAutoformat } from './lib/autoformat';
 import { getSettings, saveSettings } from './lib/settings';
+
+async function fetchTemplate(file: string): Promise<Blob | null> {
+  try { const r = await fetch(`./vorlagen/${file}`); return r.ok ? await r.blob() : null; } catch { return null; }
+}
 
 interface DocState { id: number; blob: Blob | null; name: string; restored?: boolean; }
 interface Toast { text: string; error?: boolean; sticky?: boolean; action?: { label: string; run: () => void } }
@@ -121,7 +128,13 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, openFile]);
 
-  const newDoc = () => { if (confirmDiscard()) load(null, 'Dokument1.docx'); };
+  /** Neues Dokument aus einer Vorlage (Standard: leeres DIN-A4-Dokument). */
+  const newDoc = async (template = 'leer.docx', name = 'Dokument1.docx') => {
+    if (!confirmDiscard()) return;
+    load(await fetchTemplate(template), name);
+  };
+  // Beim Start leeres A4-Dokument laden (statt des US-Letter-Standards der Engine)
+  useEffect(() => { void fetchTemplate('leer.docx').then((b) => setDoc((d) => (d.id === 0 ? { ...d, id: 1, blob: b } : d))); }, []);
 
   const save = useCallback(async (name = doc.name, share = false) => {
     if (!engine.current) return;
@@ -166,7 +179,7 @@ export function App() {
       const k = e.key.toLowerCase();
       if (k === 's') { e.preventDefault(); if (e.shiftKey) { setBackstage(true); } else void save(); }
       else if (k === 'o') { e.preventDefault(); void open(); }
-      else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newDoc(); }
+      else if (k === 'n' && !e.shiftKey) { e.preventDefault(); void newDoc(); }
       else if (k === 'p') { e.preventDefault(); void print(); }
       else if (k === 'f') { e.preventDefault(); setNavOpen(true); setFocusSearch((n) => n + 1); }
     };
@@ -192,28 +205,18 @@ export function App() {
 
   useEffect(() => { if (backstage) listRecent().then(setRecent).catch(() => setRecent([])); }, [backstage]);
 
-  // Bildauswahl: Antippen eines Bildes zeigt die Registerkarte „Bildformat“.
-  const setImage = useCallback((i: SelectedImage | null) => {
-    setImageState((old) => { old?.el.classList.remove('img-selected'); i?.el.classList.add('img-selected'); return i; });
-  }, []);
-  useEffect(() => {
-    const h = async (ev: PointerEvent) => {
-      const t = ev.target as HTMLElement;
-      if (!t.closest?.('.sd-host')) return;
-      const el = t.closest<HTMLElement>('[data-sd-image-id]');
-      if (!el || !engine.current) { setImage(null); return; }
-      const imageId = await imageIdFromElement(engine.current, el).catch(() => null);
-      setImage(imageId ? { imageId, el } : null);
-    };
-    document.addEventListener('pointerdown', h, true);
-    return () => document.removeEventListener('pointerdown', h, true);
-  }, [setImage]);
+  const setImage = useCallback((i: SelectedImage | null) => setImageState(i), []);
+  useEffect(() => installAutoformat(() => engine.current), []);
 
   const insertImage = () => {
     const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/gif' });
-    input.onchange = () => {
+    input.onchange = async () => {
       const f = input.files?.[0];
-      if (f && engine.current && !runCommand(engine.current, 'image', { src: f })) notify('Bild konnte nicht eingefügt werden.', true);
+      if (!f || !engine.current) return;
+      try {
+        await insertImageFree(engine.current, f);
+        log('info', 'Bild eingefügt', f.name, f.size);
+      } catch (e) { console.error(e); notify((e as Error).message, true); }
     };
     input.click();
   };
@@ -254,19 +257,20 @@ export function App() {
         )}
         <div className="workspace">
         {navOpen && <NavPane onClose={() => setNavOpen(false)} revision={revision} focusSearch={focusSearch} />}
-        <EditorHost
+        {doc.id > 0 && <EditorHost
           key={doc.id}
           document={doc.blob}
           spellcheck={spellcheck}
           onReady={(e) => { engine.current = e; (window as any).__engine = e; setTimeout(() => { ready.current = true; }, 300); }}
           onUpdate={() => { if (ready.current) { setDirty(true); dirtyRef.current = true; scheduleDraft(); setRevision((r) => r + 1); } }}
           onPageCount={setPages}
-        />
+        />}
         </div>
+        <ImageTools engine={() => engine.current} />
         <StatusBar pages={pages} />
       </div>
       {backstage && (
-        <Backstage name={doc.name} recent={recent} onClose={() => setBackstage(false)} onNew={newDoc} onOpen={() => void open()}
+        <Backstage name={doc.name} recent={recent} onClose={() => setBackstage(false)} onNew={(t, n) => void newDoc(t, n)} onOpen={() => void open()}
           onOpenRecent={(r) => { if (confirmDiscard()) openFile(r.blob, r.name); }}
           onSave={(n) => void save(n)} onShare={(n) => void save(n, true)} onPrint={() => void print()} />
       )}

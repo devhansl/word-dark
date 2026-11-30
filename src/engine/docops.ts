@@ -5,8 +5,8 @@
 import type { Engine } from './engine';
 
 type Doc = any;
-const doc = (e: Engine): Doc => (e as any).activeEditor?.doc;
-const ui = (e: Engine): any => (e as any).ui;
+export const doc = (e: Engine): Doc => (e as any).activeEditor?.doc;
+export const ui = (e: Engine): any => (e as any).ui;
 export const CM_PER_INCH = 2.54;
 
 export interface SectionInfo {
@@ -45,8 +45,8 @@ export async function currentSections(e: Engine): Promise<SectionInfo[]> {
   return all;
 }
 
-const target = (id: string) => ({ kind: 'section', sectionId: id });
-const ok = (r: any) => { if (r && r.success === false) throw new Error(r.failure?.message ?? 'Vorgang abgelehnt'); return r; };
+export const target = (id: string) => ({ kind: 'section', sectionId: id });
+export const ok = (r: any) => { if (r && r.success === false) throw new Error(r.failure?.message ?? 'Vorgang abgelehnt'); return r; };
 
 export async function setMargins(e: Engine, m: Partial<SectionInfo['margins']>) {
   for (const s of await currentSections(e)) ok(await doc(e).sections.setPageMargins({ target: target(s.id), ...m }));

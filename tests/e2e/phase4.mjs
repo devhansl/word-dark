@@ -62,7 +62,10 @@ try {
   await page.keyboard.type('MEINE KOPFZEILE');
   await page.waitForTimeout(400);
   await page.keyboard.press('Escape');
-  await menu('Seitenzahl', 'Seitenende – zentriert');
+  await page.click('.ribbon button[aria-label="Seitenzahl"]');
+  await page.click('.pn-pos button:has-text("Unten Mitte")');
+  await page.click('.popover .menu button >> text="1"');
+  await page.waitForTimeout(600);
   let zip;
   ({ xml, zip, out } = await saveAndReadXml(page, JSZip, 'phase4-seite.docx')); files.push(out);
   check('XML: Ränder schmal (720 twips)', /<w:pgMar[^>]*w:top="720"[^>]*>/.test(xml) && /w:left="720"/.test(xml), xml.match(/<w:pgMar[^>]*>/)?.[0]);

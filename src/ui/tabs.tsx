@@ -1,18 +1,24 @@
 /** Ribbon-Registerkarten: Einfügen, Layout, Verweise, Ansicht sowie Tabellen- und Bildwerkzeuge. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { Engine } from '../engine/engine';
 import {
-  ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Columns2, Columns3, Eraser, FileText, Grid3x3,
+  insertPageNumbers, insertTextAtCursor, type PageNumberStyle,
+  alignImage, applyPageSetup, imageIdFromDomId, imageWidthCm, PAPER_CM, readPageSetup, readParagraphFormat, setImageWidthCm, setParagraphFormat,
+} from '../engine/docops2';
+import {
+  AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Columns2, Columns3, Eraser, FileText, Grid3x3,
   Hash, Image, Link, ListTree, Maximize2, Minimize2, Minus, PaintBucket, PanelLeft, PanelTop, PanelBottom, Pilcrow,
-  RectangleHorizontal, RectangleVertical, RefreshCw, SpellCheck, Ruler, ScanLine, Search, SeparatorHorizontal, Square, SquareSplitHorizontal,
-  Table, TableCellsMerge, Trash2, WrapText, ZoomIn, ZoomOut, FileStack,
+  RectangleHorizontal, RectangleVertical, RefreshCw, SpellCheck, Settings2, SlidersHorizontal, Ruler, ScanLine, Search, SeparatorHorizontal, Square, SquareSplitHorizontal,
+  Table, TableCellsMerge, Trash2, WrapText, ZoomIn, ZoomOut, FileStack, CalendarDays, Omega,
 } from 'lucide-react';
-import { useSuperDocCommand, useSuperDocZoom } from 'superdoc/ui/react';
+import { useSuperDocCommand, useSuperDocHost, useSuperDocSelection, useSuperDocZoom } from 'superdoc/ui/react';
+import { PageSetupDialog, ParagraphDialog } from './dialogs';
 import { Btn, Cmd, Dropdown, Group } from './controls';
 import { useApp, useOp } from './AppContext';
 import {
-  CM_PER_INCH, currentSections, deleteImage, editHeaderFooter, insertPageBreak, insertSectionBreak, PAPER, removePageNumbers,
-  scaleImage, setCellShading, setColumns, setImageWrap, setMargins, setOrientation, setPageNumbers, setPaper, setTableBorders,
-  updateTocs, type PaperName, type WrapType,
+  CM_PER_INCH, deleteImage, editHeaderFooter, insertPageBreak, insertSectionBreak, removePageNumbers,
+  scaleImage, setCellShading, setColumns, setImageWrap, setMargins, setOrientation, setTableBorders,
+  updateTocs, type WrapType,
 } from '../engine/docops';
 import { clampZoom } from '../lib/zoom';
 
@@ -32,6 +38,10 @@ export function InsertTab() {
         <Btn icon={PanelTop} label="Kopfzeile" large onClick={() => op((e) => editHeaderFooter(e, 'header'))} />
         <Btn icon={PanelBottom} label="Fußzeile" large onClick={() => op((e) => editHeaderFooter(e, 'footer'))} />
         <PageNumberMenu />
+      </Group>
+      <Group label="Text">
+        <DateMenu />
+        <SymbolMenu />
       </Group>
     </>
   );
@@ -59,21 +69,55 @@ function TableInsert() {
   );
 }
 
+const PN_STYLES: [PageNumberStyle, string][] = [
+  ['x', '1'], ['seite-x', 'Seite 1'], ['seite-x-von-y', 'Seite 1 von 3'], ['x-von-y', '1 von 3'], ['x/y', '1 / 3'],
+];
+
 function PageNumberMenu() {
   const op = useOp();
-  const items: [string, 'header' | 'footer', 'left' | 'center' | 'right'][] = [
-    ['Seitenanfang – links', 'header', 'left'], ['Seitenanfang – zentriert', 'header', 'center'], ['Seitenanfang – rechts', 'header', 'right'],
-    ['Seitenende – links', 'footer', 'left'], ['Seitenende – zentriert', 'footer', 'center'], ['Seitenende – rechts', 'footer', 'right'],
-  ];
+  const [kind, setKind] = useState<'header' | 'footer'>('footer');
+  const [align, setAlign] = useState<'left' | 'center' | 'right'>('center');
+  const pos = (k: 'header' | 'footer', a: 'left' | 'center' | 'right', label: string) => (
+    <button type="button" className={kind === k && align === a ? 'on' : ''} onClick={() => { setKind(k); setAlign(a); }}>{label}</button>
+  );
   return (
     <Dropdown title="Seitenzahlen" trigger={(t) => <Btn icon={Hash} label="Seitenzahl" large onClick={t} />}>
       {(close) => (
+        <div className="pn-panel">
+          <div className="pop-title">Position</div>
+          <div className="pn-pos">
+            {pos('header', 'left', 'Oben links')}{pos('header', 'center', 'Oben Mitte')}{pos('header', 'right', 'Oben rechts')}
+            {pos('footer', 'left', 'Unten links')}{pos('footer', 'center', 'Unten Mitte')}{pos('footer', 'right', 'Unten rechts')}
+          </div>
+          <div className="pop-title" style={{ marginTop: 10 }}>Format</div>
+          <div className="menu">
+            {PN_STYLES.map(([st, label]) => (
+              <button key={st} onClick={() => { close(); void op((e) => insertPageNumbers(e, kind, align, st), 'Seitenzahlen eingefügt.'); }}>{label}</button>
+            ))}
+            <hr />
+            <button onClick={() => { close(); void op(removePageNumbers, 'Seitenzahlen entfernt.'); }}>Seitenzahlen entfernen</button>
+          </div>
+        </div>
+      )}
+    </Dropdown>
+  );
+}
+
+/** Datum im deutschen Format einfügen. */
+function DateMenu() {
+  const op = useOp();
+  const d = new Date();
+  const formats = [
+    d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+    d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }),
+    d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    d.toISOString().slice(0, 10),
+  ];
+  return (
+    <Dropdown title="Datum einfügen" trigger={(t) => <Btn icon={CalendarDays} label="Datum" large onClick={t} />}>
+      {(close) => (
         <div className="menu">
-          {items.map(([label, kind, align]) => (
-            <button key={label} onClick={() => { close(); void op((e) => setPageNumbers(e, kind, align), 'Seitenzahlen eingefügt.'); }}>{label}</button>
-          ))}
-          <hr />
-          <button onClick={() => { close(); void op(removePageNumbers, 'Seitenzahlen entfernt.'); }}>Seitenzahlen entfernen</button>
+          {formats.map((f) => <button key={f} onClick={() => { close(); void op((e) => insertTextAtCursor(e, f)); }}>{f}</button>)}
         </div>
       )}
     </Dropdown>
@@ -84,16 +128,18 @@ function PageNumberMenu() {
 const MARGIN_PRESETS: [string, number, number, number, number][] = [
   // Name, oben, unten, links, rechts (cm) – wie Word (Deutschland)
   ['Normal', 2.5, 2, 2.5, 2.5], ['Schmal', 1.27, 1.27, 1.27, 1.27], ['Mittel', 2.54, 2.54, 1.91, 1.91], ['Breit', 2.54, 2.54, 5.08, 5.08],
+  ['DIN 5008 Brief', 2.7, 2, 2.5, 2],
 ];
 const cm = (v: number) => v / CM_PER_INCH;
+const fmtCm = (v: number) => String(v).replace('.', ',');
 
 export function LayoutTab() {
   const op = useOp();
-  const [dialog, setDialog] = useState<null | { top: number; bottom: number; left: number; right: number }>(null);
-  const openCustom = () => op(async (e) => {
-    const [s] = await currentSections(e);
-    const r = (v: number) => Math.round(v * CM_PER_INCH * 100) / 100;
-    setDialog({ top: r(s.margins.top), bottom: r(s.margins.bottom), left: r(s.margins.left), right: r(s.margins.right) });
+  const [dialog, setDialog] = useState<'page' | 'para' | null>(null);
+  const paper = (w: number, h: number) => op(async (e) => {
+    const p = await readPageSetup(e);
+    const land = p.orientation === 'landscape';
+    await applyPageSetup(e, { ...p, width: land ? h : w, height: land ? w : h }, true);
   });
   return (
     <>
@@ -103,11 +149,11 @@ export function LayoutTab() {
             <div className="menu">
               {MARGIN_PRESETS.map(([n, t, b, l, r]) => (
                 <button key={n} onClick={() => { close(); void op((e) => setMargins(e, { top: cm(t), bottom: cm(b), left: cm(l), right: cm(r) })); }}>
-                  <strong>{n}</strong><span className="menu-sub">Oben {t} · Unten {b} · Links {l} · Rechts {r} cm</span>
+                  <strong>{n}</strong><span className="menu-sub">Oben {fmtCm(t)} · Unten {fmtCm(b)} · Links {fmtCm(l)} · Rechts {fmtCm(r)} cm</span>
                 </button>
               ))}
               <hr />
-              <button onClick={() => { close(); void openCustom(); }}>Benutzerdefinierte Seitenränder …</button>
+              <button onClick={() => { close(); setDialog('page'); }}>Benutzerdefinierte Seitenränder …</button>
             </div>
           )}
         </Dropdown>
@@ -122,11 +168,13 @@ export function LayoutTab() {
         <Dropdown title="Format" trigger={(t) => <Btn icon={FileText} label="Format" large onClick={t} />}>
           {(close) => (
             <div className="menu">
-              {(Object.keys(PAPER) as PaperName[]).map((p) => (
-                <button key={p} onClick={() => { close(); void op((e) => setPaper(e, p)); }}>
-                  <strong>{p}</strong><span className="menu-sub">{(PAPER[p][0] * CM_PER_INCH).toFixed(1).replace('.', ',')} × {(PAPER[p][1] * CM_PER_INCH).toFixed(1).replace('.', ',')} cm</span>
+              {PAPER_CM.map(([n, w, h]) => (
+                <button key={n} onClick={() => { close(); void paper(w, h); }}>
+                  <strong>{n}</strong><span className="menu-sub">{fmtCm(w)} × {fmtCm(h)} cm</span>
                 </button>
               ))}
+              <hr />
+              <button onClick={() => { close(); setDialog('page'); }}>Weitere Papierformate …</button>
             </div>
           )}
         </Dropdown>
@@ -147,37 +195,57 @@ export function LayoutTab() {
             </div>
           )}
         </Dropdown>
+        <Btn icon={Settings2} label="Seite einrichten" large onClick={() => setDialog('page')} />
       </Group>
       <Group label="Absatz">
-        <div className="stack">
-          <Cmd id="indent-decrease" icon={ArrowLeftToLine} label="Einzug verkleinern" showLabel />
-          <Cmd id="indent-increase" icon={ArrowRightToLine} label="Einzug vergrößern" showLabel />
-        </div>
+        <ParagraphSpinners />
+        <Btn icon={SlidersHorizontal} label="Absatz …" large onClick={() => setDialog('para')} />
       </Group>
-      {dialog && (
-        <div className="modal-backdrop" onMouseDown={() => setDialog(null)}>
-          <form className="modal" onMouseDown={(e) => e.stopPropagation()} onSubmit={(ev) => {
-            ev.preventDefault();
-            const d = dialog;
-            setDialog(null);
-            void op((e) => setMargins(e, { top: cm(d.top), bottom: cm(d.bottom), left: cm(d.left), right: cm(d.right) }));
-          }}>
-            <h3>Seitenränder (cm)</h3>
-            <div className="grid2">
-              {(['top', 'bottom', 'left', 'right'] as const).map((k) => (
-                <label key={k}>{{ top: 'Oben', bottom: 'Unten', left: 'Links', right: 'Rechts' }[k]}
-                  <input type="number" step="0.1" min="0" max="20" value={dialog[k]}
-                    onChange={(ev) => setDialog({ ...dialog, [k]: Number(ev.target.value) })} />
-                </label>
-              ))}
-            </div>
-            <div className="actions">
-              <button type="submit" className="btn primary">OK</button>
-              <button type="button" className="btn" onClick={() => setDialog(null)}>Abbrechen</button>
-            </div>
-          </form>
-        </div>
-      )}
+      {dialog === 'page' && <PageSetupDialog onClose={() => setDialog(null)} />}
+      {dialog === 'para' && <ParagraphDialog onClose={() => setDialog(null)} />}
+    </>
+  );
+}
+
+/** Einzug (cm) und Abstand (pt) direkt im Menüband – wie in Word unter Layout. */
+function ParagraphSpinners() {
+  const host = useSuperDocHost() as unknown as Engine | null;
+  const sel = useSuperDocSelection();
+  const op = useOp();
+  const [v, setV] = useState({ left: '', right: '', before: '', after: '' });
+  const blockId = (sel.selectionTarget as any)?.start?.blockId;
+  useEffect(() => {
+    if (!host || !blockId) return;
+    void readParagraphFormat(host).then((p) => setV({
+      left: fmtCm(Math.round((p.left ?? 0) * 100) / 100), right: fmtCm(Math.round((p.right ?? 0) * 100) / 100),
+      before: fmtCm(p.before ?? 0), after: fmtCm(p.after ?? 0),
+    }));
+  }, [host, blockId]);
+  const apply = (k: keyof typeof v) => {
+    const n = Number(v[k].replace(',', '.'));
+    if (Number.isNaN(n)) return;
+    void op((e) => setParagraphFormat(e, { [k]: n }));
+  };
+  const field = (k: keyof typeof v, label: string, unit: string) => (
+    <>
+      <span>{label}</span>
+      <span className="unit-input">
+        <input inputMode="decimal" aria-label={`${label} (${unit})`} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(k); } }} onBlur={() => apply(k)} />
+        <em>{unit}</em>
+      </span>
+    </>
+  );
+  return (
+    <>
+      <div className="para-spin">
+        <span className="ps-title">Einzug</span><span />
+        {field('left', 'Links', 'cm')}{field('right', 'Rechts', 'cm')}
+      </div>
+      <div className="para-spin">
+        <span className="ps-title">Abstand</span><span />
+        {field('before', 'Vor', 'pt')}{field('after', 'Nach', 'pt')}
+      </div>
     </>
   );
 }
@@ -294,27 +362,77 @@ const WRAPS: [WrapType, string][] = [
 export function ImageTab() {
   const { image, setImage } = useApp();
   const op = useOp();
+  const [width, setWidth] = useState('');
+  const withId = (fn: (e: Engine, id: string) => Promise<unknown>) => op(async (e) => {
+    const id = image ? (await imageIdFromDomId(e, image.domId)) ?? image.imageId : null;
+    if (!id) throw new Error('Kein Bild ausgewählt.');
+    await fn(e, id);
+    setWidth(String(await imageWidthCm(e, id)).replace('.', ','));
+  });
+  useEffect(() => { if (image) void withId(async () => {}); /* Breite anzeigen */ }, [image?.domId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!image) return null;
-  const id = image.imageId;
   return (
     <>
       <Group label="Anordnen">
         <Dropdown title="Textumbruch" trigger={(t) => <Btn icon={WrapText} label="Textumbruch" large onClick={t} />}>
           {(close) => (
             <div className="menu">
-              {WRAPS.map(([w, label]) => <button key={w} onClick={() => { close(); void op((e) => setImageWrap(e, id, w)); }}>{label}</button>)}
+              {WRAPS.map(([w, label]) => <button key={w} onClick={() => { close(); void withId((e, id) => setImageWrap(e, id, w)); }}>{label}</button>)}
             </div>
           )}
         </Dropdown>
+        <div className="stack">
+          <Btn icon={AlignLeft} label="Links" showLabel onClick={() => withId((e, id) => alignImage(e, id, 'left'))} />
+          <Btn icon={AlignCenter} label="Zentriert" showLabel onClick={() => withId((e, id) => alignImage(e, id, 'center'))} />
+        </div>
+        <div className="stack">
+          <Btn icon={AlignRight} label="Rechts" showLabel onClick={() => withId((e, id) => alignImage(e, id, 'right'))} />
+        </div>
       </Group>
       <Group label="Größe">
-        <Btn icon={Maximize2} label="Vergrößern" large onClick={() => op((e) => scaleImage(e, id, 1.1))} />
-        <Btn icon={Minimize2} label="Verkleinern" large onClick={() => op((e) => scaleImage(e, id, 1 / 1.1))} />
+        <label className="num-field">Breite
+          <input inputMode="decimal" value={width} onChange={(ev) => setWidth(ev.target.value)} aria-label="Bildbreite in cm"
+            onKeyDown={(ev) => { if (ev.key === 'Enter') { const v = Number(width.replace(',', '.')); if (v > 0) void withId((e, id) => setImageWidthCm(e, id, v)); } }} />
+          <span>cm</span>
+        </label>
+        <div className="stack">
+          <Btn icon={Maximize2} label="Vergrößern" showLabel onClick={() => withId((e, id) => scaleImage(e, id, 1.1))} />
+          <Btn icon={Minimize2} label="Verkleinern" showLabel onClick={() => withId((e, id) => scaleImage(e, id, 1 / 1.1))} />
+        </div>
       </Group>
       <Group label="Bearbeiten">
-        <Btn icon={Trash2} label="Bild löschen" large onClick={() => op(async (e) => { await deleteImage(e, id); setImage(null); })} />
+        <Btn icon={Trash2} label="Bild löschen" large onClick={() => withId(async (e, id) => { await deleteImage(e, id); setImage(null); })} />
       </Group>
     </>
   );
 }
 
+
+// ---------- Symbole ----------
+const SYMBOLS: [string, string[]][] = [
+  ['Häufig', ['„', '“', '‚', '‘', '»', '«', '–', '—', '…', '€', '§', '©', '®', '™', '°', '±', '×', '÷', '·', '•', '¶', '†']],
+  ['Mathematik', ['≈', '≠', '≤', '≥', '∞', '√', '∑', '∏', '∫', '∆', 'π', 'µ', 'Ω', '½', '¼', '¾', '²', '³', '‰', '∅', '∈', '∩']],
+  ['Pfeile', ['→', '←', '↑', '↓', '↔', '⇒', '⇐', '⇔', '↗', '↘', '➔', '✓', '✗', '★', '☆', '♦', '■', '□', '●', '○', '▶', '◀']],
+  ['Griechisch', ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'λ', 'ξ', 'ρ', 'σ', 'τ', 'φ', 'χ', 'ψ', 'ω', 'Γ', 'Θ', 'Λ', 'Σ', 'Φ']],
+];
+
+function SymbolMenu() {
+  const op = useOp();
+  return (
+    <Dropdown title="Symbol einfügen" trigger={(t) => <Btn icon={Omega} label="Symbol" large onClick={t} />}>
+      {() => (
+        <div className="sym-panel">
+          {SYMBOLS.map(([group, list]) => (
+            <div key={group}>
+              <div className="pop-title">{group}</div>
+              <div className="sym-grid">
+                {list.map((c) => <button key={c} type="button" title={`U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`}
+                  onClick={() => void op((e) => insertTextAtCursor(e, c))}>{c}</button>)}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Dropdown>
+  );
+}

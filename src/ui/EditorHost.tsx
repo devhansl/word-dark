@@ -35,6 +35,7 @@ export function EditorHost({ document, onReady, onUpdate, onPageCount, spellchec
         if (!alive) return;
         engineRef.current = e;
         bind(e as unknown as SuperDocHost);
+        runCommand(e, 'measurement-unit', 'cm'); // Lineal und Maße metrisch
         setState('ready');
         cbs.current.onReady(e);
       },
@@ -48,6 +49,29 @@ export function EditorHost({ document, onReady, onUpdate, onPageCount, spellchec
     return () => { alive = false; engineRef.current = null; destroyEditor(engine); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [document, id]);
+
+  // Cursor neben hohen Bildern: nicht über die ganze Zeilenhöhe, sondern Schrifthöhe (an der Grundlinie).
+  useEffect(() => {
+    const host = canvas.current!;
+    const fix = () => {
+      const c = host.querySelector<HTMLElement>('.ts-caret');
+      const e = engineRef.current as any;
+      if (!c || !e) return;
+      if (c.dataset.fixH && c.style.height === c.dataset.fixH) return; // eigener, bereits korrigierter Zustand
+      const h = c.offsetHeight;
+      const size = parseFloat(String(e.ui?.commands.get('font-size')?.getState?.().value ?? '11')) || 11;
+      const want = Math.round(size * (96 / 72) * (getZoom(e) / 100) * 1.3);
+      if (h > want * 1.6) {
+        const top = parseFloat(c.style.top || '0');
+        c.dataset.fixH = `${want}px`;
+        c.style.top = `${top + h - want}px`;
+        c.style.height = `${want}px`;
+      } else delete c.dataset.fixH;
+    };
+    const mo = new MutationObserver(fix);
+    mo.observe(host, { subtree: true, attributes: true, attributeFilter: ['style'], childList: true });
+    return () => mo.disconnect();
+  }, []);
 
   useEffect(() => installZoomGestures(canvas.current!, () => getZoom(engineRef.current),
     (v) => { if (engineRef.current) runCommand(engineRef.current, 'zoom', v); }), []);

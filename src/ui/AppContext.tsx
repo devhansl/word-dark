@@ -3,7 +3,8 @@ import { createContext, useCallback, useContext } from 'react';
 import { useSuperDocHost } from 'superdoc/ui/react';
 import type { Engine } from '../engine/engine';
 
-export interface SelectedImage { imageId: string; el: HTMLElement; }
+/** Ausgewähltes Bild: Darstellungs-ID (stabil) und zuletzt bekannte API-ID. */
+export interface SelectedImage { imageId: string; domId: string; }
 
 export interface AppCtx {
   notify: (text: string, error?: boolean) => void;

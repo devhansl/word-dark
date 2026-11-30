@@ -8,10 +8,11 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "fixtures": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-fixtures.ps1",
-    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/format.mjs && node tests/e2e/phase3.mjs && node tests/e2e/phase4.mjs && node tests/e2e/phase5.mjs",
+    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/format.mjs && node tests/e2e/phase3.mjs && node tests/e2e/phase4.mjs && node tests/e2e/phase5.mjs && node tests/e2e/phase7.mjs",
     "test:roundtrip": "node spike/run.mjs superdoc",
     "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-icons.ps1",
-    "test:spell": "node scripts/spell-check-corpus.mjs MASTER_PROMPT.md"
+    "test:spell": "node scripts/spell-check-corpus.mjs MASTER_PROMPT.md",
+    "templates": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-templates.ps1"
   },
   "dependencies": {
     "@superdoc/fonts": "0.7.2",

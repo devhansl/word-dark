@@ -3,6 +3,15 @@ import { useState } from 'react';
 import { ArrowLeft, FileDown, FilePlus2, FileText, FolderOpen, Info, Save, Share2 } from 'lucide-react';
 import { canShareFiles } from '../lib/files';
 import type { RecentDoc } from '../lib/storage';
+import { clearLog, getLog, logReport } from '../lib/diaglog';
+
+/** Vorlagen in public/vorlagen (mit Word erzeugt, DIN A4, deutsch). */
+export const TEMPLATES: [file: string, label: string, docName: string, hint: string][] = [
+  ['leer.docx', 'Leeres Dokument', 'Dokument1.docx', 'DIN A4'],
+  ['brief-din5008.docx', 'Brief', 'Brief.docx', 'DIN 5008, Form B'],
+  ['bericht.docx', 'Bericht', 'Bericht.docx', 'Titel, Überschriften'],
+  ['protokoll.docx', 'Protokoll', 'Protokoll.docx', 'Tabelle, Aufgaben'],
+];
 
 type View = 'home' | 'save' | 'info';
 
@@ -10,7 +19,7 @@ interface Props {
   name: string;
   recent: RecentDoc[];
   onClose: () => void;
-  onNew: () => void;
+  onNew: (template: string, name: string) => void;
   onOpen: () => void;
   onOpenRecent: (r: RecentDoc) => void;
   onSave: (name: string) => void;
@@ -40,8 +49,13 @@ export function Backstage({ name, recent, onClose, onNew, onOpen, onOpenRecent, 
           <>
             <h1>Start</h1>
             <div className="tiles">
-              <button className="tile" onClick={onNew}><div className="thumb" />Leeres Dokument</button>
-              <button className="tile" onClick={onOpen}><FolderOpen size={48} strokeWidth={1.2} style={{ margin: '41px 0' }} />Öffnen …</button>
+              {TEMPLATES.map(([file, label, docName, hint]) => (
+                <button key={file} className="tile" onClick={() => onNew(file, docName)}>
+                  <div className={`thumb t-${file.replace('.docx', '')}`}><i /><i /><i /><i /></div>
+                  <span>{label}</span><span className="tile-hint">{hint}</span>
+                </button>
+              ))}
+              <button className="tile" onClick={onOpen}><FolderOpen size={48} strokeWidth={1.2} style={{ margin: '41px 0' }} />Öffnen …<span className="tile-hint">DOCX vom Gerät</span></button>
             </div>
             <h2>Zuletzt verwendet</h2>
             {recent.length === 0 && <p className="hint">Noch keine Dokumente. Geöffnete und gespeicherte Dokumente erscheinen hier und bleiben offline verfügbar.</p>}
@@ -78,9 +92,35 @@ export function Backstage({ name, recent, onClose, onNew, onOpen, onOpenRecent, 
             <h1>Info</h1>
             <p className="hint">Word Dark – Offline-Editor für DOCX-Dateien. Alle Dokumente bleiben auf diesem Gerät.</p>
             <p className="hint">Version {__APP_VERSION__}</p>
+            <LogView />
           </>
         )}
       </main>
     </div>
+  );
+}
+
+/** Fehlerprotokoll anzeigen, kopieren, teilen. */
+function LogView() {
+  const [n, setN] = useState(0);
+  const [msg, setMsg] = useState('');
+  const entries = getLog().slice(-80).reverse();
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(logReport()); setMsg('Protokoll kopiert – z. B. in eine E-Mail einfügen.'); }
+    catch { setMsg('Kopieren nicht möglich – bitte „Teilen“ verwenden.'); }
+  };
+  const share = async () => { try { await navigator.share({ title: 'Word Dark – Protokoll', text: logReport() }); } catch { /* abgebrochen */ } };
+  return (
+    <>
+      <h2>Fehlerprotokoll</h2>
+      <p className="hint">Hilft bei der Fehlersuche: Bei Problemen hier „Kopieren“ oder „Teilen“ antippen und den Text senden. Es enthält keine Dokumentinhalte.</p>
+      <div className="actions">
+        <button className="btn" onClick={() => void copy()}>Kopieren</button>
+        {'share' in navigator && <button className="btn" onClick={() => void share()}>Teilen …</button>}
+        <button className="btn" onClick={() => { clearLog(); setN(n + 1); setMsg('Protokoll geleert.'); }}>Leeren</button>
+      </div>
+      {msg && <p className="hint">{msg}</p>}
+      <pre className="log">{entries.length ? entries.map((e) => `${new Date(e.t).toLocaleString('de-DE')}  [${e.level}]  ${e.msg}`).join(String.fromCharCode(10)) : 'Keine Einträge.'}</pre>
+    </>
   );
 }

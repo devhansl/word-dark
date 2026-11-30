@@ -5,6 +5,11 @@
 export interface Speller { correct(word: string): boolean; suggest(word: string): string[]; add(word: string): unknown; }
 export interface Issue { segmentId: string; start: number; end: number; }
 
+/** Gängige deutsche Abkürzungen (ohne Punkt), die das Wörterbuch nicht kennt. */
+const ABBREVIATIONS = new Set(('Nr Str Tel Fax bzw ggf usw vgl evtl inkl zzgl ca etc Dr Prof Hr Fr Abs Kap Mio Mrd Tsd St Std Min Sek Jh ' +
+  'Bd Hrsg Aufl Anm Abb Tab Gl Pkt Mo Di Mi Do Sa So Jan Feb Mär Apr Jun Jul Aug Sep Sept Okt Nov Dez Bsp bspw ehem gez sog ' +
+  'zB zT uU ua usf Co KG GmbH AG eV Ing Dipl Mag Pos Ref Az Kfz Pkw Lkw').split(' '));
+
 export const WORD = /[\p{L}][\p{L}\p{M}'’-]*[\p{L}]|[\p{L}]/gu;
 
 export function createChecker(spell: Speller) {
@@ -45,7 +50,7 @@ export function createChecker(spell: Speller) {
 
   /** Abkürzungen, Zahlen und Einzelbuchstaben nicht prüfen. */
   function skip(word: string) {
-    return word.length < 2 || /\d/.test(word) || /^[\p{Lu}]{2,}s?$/u.test(word);
+    return word.length < 2 || /\d/.test(word) || /^[\p{Lu}]{2,}s?$/u.test(word) || ABBREVIATIONS.has(word);
   }
 
   function check(segments: { id: string; text: string }[]): Issue[] {

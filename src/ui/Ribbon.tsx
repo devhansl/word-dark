@@ -2,7 +2,7 @@
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, ClipboardPaste, Copy, Eraser, Highlighter,
   IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Paintbrush, Pilcrow, Redo2,
-  Scissors, Strikethrough, Underline, Undo2, AArrowUp, AArrowDown, ArrowUpDown,
+  Scissors, Strikethrough, Underline, Undo2, AArrowUp, AArrowDown, ArrowUpDown, SlidersHorizontal,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BUNDLED_FAMILY_NAMES } from '@superdoc/fonts';
@@ -11,6 +11,7 @@ import { StyleGallery } from './StyleGallery';
 import { Btn, Caret, Cmd, ColorCmd, Dropdown, Group, keepFocus } from './controls';
 import { ImageTab, InsertTab, LayoutTab, ReferencesTab, ReviewTab, TableTab, ViewTab } from './tabs';
 import { useApp } from './AppContext';
+import { ParagraphDialog } from './dialogs';
 import { clipboardAction } from '../lib/clipboard';
 
 export type TabId = 'start' | 'insert' | 'layout' | 'refs' | 'review' | 'view' | 'table' | 'image';
@@ -109,6 +110,7 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
             <AlignBtn value="justify" icon={AlignJustify} label="Blocksatz" title="Blocksatz (Strg+J)" />
             <span className="sep" />
             <LineHeight />
+            <ParagraphDialogButton />
           </div>
         </div>
       </Group>
@@ -121,6 +123,16 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
           <Cmd id="redo" icon={Redo2} label="Wiederholen" title="Wiederholen (Strg+Y)" showLabel />
         </div>
       </Group>
+    </>
+  );
+}
+
+function ParagraphDialogButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Btn icon={SlidersHorizontal} label="Absatzeinstellungen (Einzüge und Abstände)" onClick={() => setOpen(true)} />
+      {open && <ParagraphDialog onClose={() => setOpen(false)} />}
     </>
   );
 }
