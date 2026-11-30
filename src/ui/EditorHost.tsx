@@ -10,11 +10,12 @@ interface Props {
   onReady: (engine: Engine) => void;
   onUpdate: () => void;
   onPageCount: (n: number) => void;
+  spellcheck: boolean;
 }
 
 let counter = 0;
 
-export function EditorHost({ document, onReady, onUpdate, onPageCount }: Props) {
+export function EditorHost({ document, onReady, onUpdate, onPageCount, spellcheck }: Props) {
   const bind = useSetSuperDoc();
   const [id] = useState(() => `sd-editor-${++counter}`);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -29,6 +30,7 @@ export function EditorHost({ document, onReady, onUpdate, onPageCount }: Props) 
     const engine = mountEditor({
       containerId: id,
       document,
+      spellcheck,
       onReady: (e) => {
         if (!alive) return;
         engineRef.current = e;

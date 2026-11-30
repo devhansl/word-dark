@@ -9,12 +9,12 @@ import { BUNDLED_FAMILY_NAMES } from '@superdoc/fonts';
 import { useSuperDocCommand, useSuperDocFontOptions } from 'superdoc/ui/react';
 import { StyleGallery } from './StyleGallery';
 import { Btn, Caret, Cmd, ColorCmd, Dropdown, Group, keepFocus } from './controls';
-import { ImageTab, InsertTab, LayoutTab, ReferencesTab, TableTab, ViewTab } from './tabs';
+import { ImageTab, InsertTab, LayoutTab, ReferencesTab, ReviewTab, TableTab, ViewTab } from './tabs';
 import { useApp } from './AppContext';
 import { clipboardAction } from '../lib/clipboard';
 
-export type TabId = 'start' | 'insert' | 'layout' | 'refs' | 'view' | 'table' | 'image';
-const TABS: [TabId, string][] = [['start', 'Start'], ['insert', 'Einfügen'], ['layout', 'Layout'], ['refs', 'Verweise'], ['view', 'Ansicht']];
+export type TabId = 'start' | 'insert' | 'layout' | 'refs' | 'review' | 'view' | 'table' | 'image';
+const TABS: [TabId, string][] = [['start', 'Start'], ['insert', 'Einfügen'], ['layout', 'Layout'], ['refs', 'Verweise'], ['review', 'Überprüfen'], ['view', 'Ansicht']];
 
 interface RibbonProps {
   tab: TabId;
@@ -49,6 +49,7 @@ export function Ribbon({ tab, onTab, onFile }: RibbonProps) {
         {active === 'insert' && <InsertTab />}
         {active === 'layout' && <LayoutTab />}
         {active === 'refs' && <ReferencesTab />}
+        {active === 'review' && <ReviewTab />}
         {active === 'view' && <ViewTab />}
         {active === 'table' && <TableTab />}
         {active === 'image' && <ImageTab />}

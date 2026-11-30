@@ -12,6 +12,8 @@ export interface AppCtx {
   navOpen: boolean;
   setNavOpen: (v: boolean) => void;
   insertImage: () => void;
+  spellcheck: boolean;
+  setSpellcheck: (on: boolean) => void;
 }
 
 export const AppContext = createContext<AppCtx>(null as unknown as AppCtx);

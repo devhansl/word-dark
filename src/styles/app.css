@@ -314,3 +314,14 @@ button, select, input { font: inherit; color: inherit; }
 
 /* ---------- Ausgewähltes Bild ---------- */
 .img-selected { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
+.group-note { margin: 4px 6px 0; color: var(--text-faint); font-size: 11px; line-height: 1.35; }
+
+/* ---------- Kontextmenü der Engine im dunklen Design ---------- */
+.v2-context-menu {
+  background: var(--bg-popover) !important; color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important; border-radius: 6px !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.45) !important; font-family: var(--font-ui) !important;
+}
+.v2-context-menu * { color: inherit; border-color: var(--border) !important; }
+.v2-context-menu [class*="item"]:hover, .v2-context-menu [class*="item"][class*="active"], .v2-context-menu [aria-selected="true"] { background: var(--bg-hover) !important; }
+.v2-context-menu [class*="shortcut"], .v2-context-menu [aria-disabled="true"], .v2-context-menu [class*="disabled"] { color: var(--text-faint) !important; }

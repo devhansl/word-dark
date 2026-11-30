@@ -15,6 +15,7 @@ import { Ribbon, type TabId } from './ui/Ribbon';
 import { AppContext, type SelectedImage } from './ui/AppContext';
 import { NavPane } from './ui/NavPane';
 import { imageIdFromElement } from './engine/docops';
+import { getSettings, saveSettings } from './lib/settings';
 
 interface DocState { id: number; blob: Blob | null; name: string; restored?: boolean; }
 interface Toast { text: string; error?: boolean; sticky?: boolean; action?: { label: string; run: () => void } }
@@ -37,6 +38,7 @@ export function App() {
   const [navOpen, setNavOpen] = useState(false);
   const [revision, setRevision] = useState(0);
   const [focusSearch, setFocusSearch] = useState(0);
+  const [spellcheck, setSpellcheckState] = useState(() => getSettings().spellcheck);
   const engine = useRef<Engine | null>(null);
   const ready = useRef(false);
   const dirtyRef = useRef(false);
@@ -216,6 +218,18 @@ export function App() {
     input.click();
   };
 
+  // Rechtschreibprüfung umschalten: Engine mit aktuellem Inhalt neu aufbauen (kein Laufzeit-Schalter vorhanden).
+  const setSpellcheck = useCallback(async (on: boolean) => {
+    saveSettings({ spellcheck: on });
+    const e = engine.current;
+    if (e) {
+      const blob = await exportDocx(e);
+      const wasDirty = dirtyRef.current;
+      setSpellcheckState(on);
+      load(blob, nameRef.current, wasDirty);
+    } else setSpellcheckState(on);
+  }, [load]);
+
   const restore = () => {
     if (!recovery) return;
     const d = recovery;
@@ -226,7 +240,7 @@ export function App() {
 
   return (
     <SuperDocUIProvider>
-     <AppContext.Provider value={{ notify, image, setImage, navOpen, setNavOpen, insertImage }}>
+     <AppContext.Provider value={{ notify, image, setImage, navOpen, setNavOpen, insertImage, spellcheck, setSpellcheck }}>
       <div className="app">
         <TitleBar name={doc.name} dirty={dirty} autoSavedAt={autoSavedAt} onSave={() => void save()} />
         <Ribbon tab={tab} onTab={setTab} onFile={() => setBackstage(true)} />
@@ -243,6 +257,7 @@ export function App() {
         <EditorHost
           key={doc.id}
           document={doc.blob}
+          spellcheck={spellcheck}
           onReady={(e) => { engine.current = e; (window as any).__engine = e; setTimeout(() => { ready.current = true; }, 300); }}
           onUpdate={() => { if (ready.current) { setDirty(true); dirtyRef.current = true; scheduleDraft(); setRevision((r) => r + 1); } }}
           onPageCount={setPages}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import {
   ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Columns2, Columns3, Eraser, FileText, Grid3x3,
   Hash, Image, Link, ListTree, Maximize2, Minimize2, Minus, PaintBucket, PanelLeft, PanelTop, PanelBottom, Pilcrow,
-  RectangleHorizontal, RectangleVertical, RefreshCw, Ruler, ScanLine, Search, SeparatorHorizontal, Square, SquareSplitHorizontal,
+  RectangleHorizontal, RectangleVertical, RefreshCw, SpellCheck, Ruler, ScanLine, Search, SeparatorHorizontal, Square, SquareSplitHorizontal,
   Table, TableCellsMerge, Trash2, WrapText, ZoomIn, ZoomOut, FileStack,
 } from 'lucide-react';
 import { useSuperDocCommand, useSuperDocZoom } from 'superdoc/ui/react';
@@ -190,6 +190,18 @@ export function ReferencesTab() {
       <Cmd id="table-of-contents-insert" icon={ListTree} label="Inhaltsverzeichnis" large />
       <Btn icon={RefreshCw} label="Aktualisieren" large title="Inhaltsverzeichnis aktualisieren"
         onClick={() => op(async (e) => { const n = await updateTocs(e); if (!n) throw new Error('Kein Inhaltsverzeichnis vorhanden.'); }, 'Inhaltsverzeichnis aktualisiert.')} />
+    </Group>
+  );
+}
+
+// ---------- Überprüfen ----------
+export function ReviewTab() {
+  const { spellcheck, setSpellcheck } = useApp();
+  return (
+    <Group label="Rechtschreibung">
+      <Btn icon={SpellCheck} label="Rechtschreibung" large on={spellcheck} onClick={() => setSpellcheck(!spellcheck)}
+        title={spellcheck ? 'Rechtschreibprüfung ausschalten' : 'Rechtschreibprüfung einschalten (Deutsch, offline)'} />
+      <p className="group-note">Fehler werden rot unterstrichen.<br />Rechtsklick bzw. lange tippen<br />zeigt Vorschläge.</p>
     </Group>
   );
 }
