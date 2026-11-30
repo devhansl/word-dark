@@ -1,44 +1,57 @@
-/** Word-ähnliches Ribbon mit Registerkarten. */
+/** Word-ähnliches Ribbon mit Registerkarten (inkl. kontextabhängiger Tabellen- und Bildwerkzeuge). */
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, ClipboardPaste, Copy, Eraser, Highlighter,
-  Image, IndentDecrease, IndentIncrease, Italic, Link, List, ListOrdered, ListTree, Paintbrush, Pilcrow, Redo2, Ruler,
-  Scissors, Search, Strikethrough, Table, Underline, Undo2, ZoomIn, ZoomOut, Hash, FileText, AArrowUp, AArrowDown,
-  ArrowUpDown, Columns2, ScanLine,
+  IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Paintbrush, Pilcrow, Redo2,
+  Scissors, Strikethrough, Underline, Undo2, AArrowUp, AArrowDown, ArrowUpDown,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BUNDLED_FAMILY_NAMES } from '@superdoc/fonts';
-import { useSuperDocCommand, useSuperDocFontOptions, useSuperDocZoom } from 'superdoc/ui/react';
+import { useSuperDocCommand, useSuperDocFontOptions } from 'superdoc/ui/react';
 import { StyleGallery } from './StyleGallery';
 import { Btn, Caret, Cmd, ColorCmd, Dropdown, Group, keepFocus } from './controls';
+import { ImageTab, InsertTab, LayoutTab, ReferencesTab, TableTab, ViewTab } from './tabs';
+import { useApp } from './AppContext';
 import { clipboardAction } from '../lib/clipboard';
-import { clampZoom } from '../lib/zoom';
 
-export type TabId = 'start' | 'insert' | 'layout' | 'view';
-const TABS: [TabId, string][] = [['start', 'Start'], ['insert', 'Einfügen'], ['layout', 'Layout'], ['view', 'Ansicht']];
+export type TabId = 'start' | 'insert' | 'layout' | 'refs' | 'view' | 'table' | 'image';
+const TABS: [TabId, string][] = [['start', 'Start'], ['insert', 'Einfügen'], ['layout', 'Layout'], ['refs', 'Verweise'], ['view', 'Ansicht']];
 
 interface RibbonProps {
   tab: TabId;
   onTab: (t: TabId) => void;
   onFile: () => void;
-  onInsertImage: () => void;
-  onNotify: (msg: string) => void;
 }
 
-export function Ribbon({ tab, onTab, onFile, onInsertImage, onNotify }: RibbonProps) {
+export function Ribbon({ tab, onTab, onFile }: RibbonProps) {
+  const { notify, image } = useApp();
+  const inTable = useSuperDocCommand('table-add-row-after').enabled;
+  // Kontext-Registerkarte verschwindet, wenn der Kontext endet.
+  const active: TabId = (tab === 'table' && !inTable) || (tab === 'image' && !image) ? 'start' : tab;
   return (
     <>
       <div className="tabs" role="tablist">
         <button className="tab file" onClick={onFile}>Datei</button>
         {TABS.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={`tab${tab === id ? ' active' : ''}`}
+          <button key={id} role="tab" aria-selected={active === id} className={`tab${active === id ? ' active' : ''}`}
             onClick={() => onTab(id)} {...keepFocus}>{label}</button>
         ))}
+        {inTable && (
+          <button role="tab" aria-selected={active === 'table'} className={`tab context${active === 'table' ? ' active' : ''}`}
+            onClick={() => onTab('table')} {...keepFocus}>Tabellenlayout</button>
+        )}
+        {image && (
+          <button role="tab" aria-selected={active === 'image'} className={`tab context${active === 'image' ? ' active' : ''}`}
+            onClick={() => onTab('image')} {...keepFocus}>Bildformat</button>
+        )}
       </div>
       <div className="ribbon" role="toolbar" aria-label="Menüband">
-        {tab === 'start' && <StartTab onNotify={onNotify} />}
-        {tab === 'insert' && <InsertTab onInsertImage={onInsertImage} />}
-        {tab === 'layout' && <LayoutTab />}
-        {tab === 'view' && <ViewTab />}
+        {active === 'start' && <StartTab onNotify={(m) => notify(m)} />}
+        {active === 'insert' && <InsertTab />}
+        {active === 'layout' && <LayoutTab />}
+        {active === 'refs' && <ReferencesTab />}
+        {active === 'view' && <ViewTab />}
+        {active === 'table' && <TableTab />}
+        {active === 'image' && <ImageTab />}
       </div>
     </>
   );
@@ -186,83 +199,5 @@ function FontSizeSelect() {
         )}
       </Dropdown>
     </span>
-  );
-}
-
-function InsertTab({ onInsertImage }: { onInsertImage: () => void }) {
-  return (
-    <>
-      <Group label="Tabellen">
-        <TableInsert />
-      </Group>
-      <Group label="Illustrationen">
-        <Btn icon={Image} label="Bilder" large onClick={onInsertImage} />
-      </Group>
-      <Group label="Links">
-        <Cmd id="link" icon={Link} label="Link" large />
-      </Group>
-      <Group label="Kopf- und Fußzeile">
-        <Cmd id="page-number-insert" icon={Hash} label="Seitenzahl" large />
-      </Group>
-      <Group label="Verzeichnisse">
-        <Cmd id="table-of-contents-insert" icon={ListTree} label="Inhaltsverzeichnis" large />
-      </Group>
-    </>
-  );
-}
-
-function TableInsert() {
-  const cmd = useSuperDocCommand('table-insert');
-  const sizes = Array.from({ length: 8 }, (_, r) => Array.from({ length: 10 }, (_, c) => [r + 1, c + 1] as const));
-  return (
-    <Dropdown title="Tabelle einfügen" trigger={(t) => (
-      <Btn icon={Table} label="Tabelle" large disabled={!cmd.enabled} onClick={t} />
-    )}>
-      {(close) => (
-        <div className="swatches" style={{ gridTemplateColumns: 'repeat(10, 20px)' }}>
-          {sizes.flat().map(([r, c]) => (
-            <button key={`${r}x${c}`} className="swatch" title={`${c} × ${r} Tabelle`} style={{ width: 20, height: 20, background: '#1f2023' }}
-              onClick={() => { cmd.execute({ rows: r, columns: c }); close(); }} />
-          ))}
-        </div>
-      )}
-    </Dropdown>
-  );
-}
-
-function LayoutTab() {
-  return (
-    <>
-      <Group label="Seite einrichten">
-        <Btn icon={ScanLine} label="Seitenränder" large disabled title="Folgt in Phase 4" />
-        <Btn icon={FileText} label="Ausrichtung" large disabled title="Folgt in Phase 4" />
-        <Btn icon={Columns2} label="Spalten" large disabled title="Folgt in Phase 4" />
-      </Group>
-      <Group label="Absatz">
-        <Cmd id="indent-decrease" icon={IndentDecrease} label="Einzug verkleinern" showLabel />
-        <Cmd id="indent-increase" icon={IndentIncrease} label="Einzug vergrößern" showLabel />
-      </Group>
-    </>
-  );
-}
-
-function ViewTab() {
-  const zoom = useSuperDocZoom();
-  const cmd = useSuperDocCommand('zoom');
-  const fit = useSuperDocCommand('zoom-fit-width');
-  const set = (v: number) => cmd.execute(clampZoom(v));
-  return (
-    <>
-      <Group label="Anzeigen">
-        <Cmd id="ruler" icon={Ruler} label="Lineal" large />
-        <Cmd id="formatting-marks" icon={Pilcrow} label="Formatierungszeichen" large />
-      </Group>
-      <Group label="Zoom">
-        <Btn icon={ZoomOut} label="Verkleinern" large onClick={() => set((zoom.value || 100) - 10)} />
-        <Btn icon={Search} label="100 %" large onClick={() => set(100)} />
-        <Btn icon={ZoomIn} label="Vergrößern" large onClick={() => set((zoom.value || 100) + 10)} />
-        <Btn icon={Columns2} label="Seitenbreite" large on={zoom.mode === 'fit-width'} disabled={!fit.enabled} onClick={() => fit.execute()} />
-      </Group>
-    </>
   );
 }

@@ -12,6 +12,9 @@ import { Backstage } from './ui/Backstage';
 import { StatusBar, TitleBar } from './ui/Chrome';
 import { EditorHost } from './ui/EditorHost';
 import { Ribbon, type TabId } from './ui/Ribbon';
+import { AppContext, type SelectedImage } from './ui/AppContext';
+import { NavPane } from './ui/NavPane';
+import { imageIdFromElement } from './engine/docops';
 
 interface DocState { id: number; blob: Blob | null; name: string; restored?: boolean; }
 interface Toast { text: string; error?: boolean; sticky?: boolean; action?: { label: string; run: () => void } }
@@ -30,6 +33,10 @@ export function App() {
   const [toast, setToast] = useState<Toast | null>(null);
   const [recovery, setRecovery] = useState<Draft | null>(null);
   const [recent, setRecent] = useState<RecentDoc[]>([]);
+  const [image, setImageState] = useState<SelectedImage | null>(null);
+  const [navOpen, setNavOpen] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [focusSearch, setFocusSearch] = useState(0);
   const engine = useRef<Engine | null>(null);
   const ready = useRef(false);
   const dirtyRef = useRef(false);
@@ -95,6 +102,7 @@ export function App() {
     setDirty(restored);
     setAutoSavedAt(null);
     setPages(0);
+    setImageState(null);
     setDoc((d) => ({ id: d.id + 1, blob, name, restored }));
     setBackstage(false);
   }, []);
@@ -158,6 +166,7 @@ export function App() {
       else if (k === 'o') { e.preventDefault(); void open(); }
       else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newDoc(); }
       else if (k === 'p') { e.preventDefault(); void print(); }
+      else if (k === 'f') { e.preventDefault(); setNavOpen(true); setFocusSearch((n) => n + 1); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -181,6 +190,23 @@ export function App() {
 
   useEffect(() => { if (backstage) listRecent().then(setRecent).catch(() => setRecent([])); }, [backstage]);
 
+  // Bildauswahl: Antippen eines Bildes zeigt die Registerkarte „Bildformat“.
+  const setImage = useCallback((i: SelectedImage | null) => {
+    setImageState((old) => { old?.el.classList.remove('img-selected'); i?.el.classList.add('img-selected'); return i; });
+  }, []);
+  useEffect(() => {
+    const h = async (ev: PointerEvent) => {
+      const t = ev.target as HTMLElement;
+      if (!t.closest?.('.sd-host')) return;
+      const el = t.closest<HTMLElement>('[data-sd-image-id]');
+      if (!el || !engine.current) { setImage(null); return; }
+      const imageId = await imageIdFromElement(engine.current, el).catch(() => null);
+      setImage(imageId ? { imageId, el } : null);
+    };
+    document.addEventListener('pointerdown', h, true);
+    return () => document.removeEventListener('pointerdown', h, true);
+  }, [setImage]);
+
   const insertImage = () => {
     const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/gif' });
     input.onchange = () => {
@@ -200,9 +226,10 @@ export function App() {
 
   return (
     <SuperDocUIProvider>
+     <AppContext.Provider value={{ notify, image, setImage, navOpen, setNavOpen, insertImage }}>
       <div className="app">
         <TitleBar name={doc.name} dirty={dirty} autoSavedAt={autoSavedAt} onSave={() => void save()} />
-        <Ribbon tab={tab} onTab={setTab} onFile={() => setBackstage(true)} onInsertImage={insertImage} onNotify={(m) => notify(m)} />
+        <Ribbon tab={tab} onTab={setTab} onFile={() => setBackstage(true)} />
         {recovery && (
           <div className="infobar" role="alert">
             <strong>Wiederherstellung:</strong>
@@ -211,13 +238,16 @@ export function App() {
             <button className="btn" onClick={discardRecovery}>Verwerfen</button>
           </div>
         )}
+        <div className="workspace">
+        {navOpen && <NavPane onClose={() => setNavOpen(false)} revision={revision} focusSearch={focusSearch} />}
         <EditorHost
           key={doc.id}
           document={doc.blob}
           onReady={(e) => { engine.current = e; (window as any).__engine = e; setTimeout(() => { ready.current = true; }, 300); }}
-          onUpdate={() => { if (ready.current) { setDirty(true); dirtyRef.current = true; scheduleDraft(); } }}
+          onUpdate={() => { if (ready.current) { setDirty(true); dirtyRef.current = true; scheduleDraft(); setRevision((r) => r + 1); } }}
           onPageCount={setPages}
         />
+        </div>
         <StatusBar pages={pages} />
       </div>
       {backstage && (
@@ -232,6 +262,7 @@ export function App() {
           {toast.action && <button onClick={() => setToast(null)}>Später</button>}
         </div>
       )}
+     </AppContext.Provider>
     </SuperDocUIProvider>
   );
 }
