@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SuperDocUIProvider } from 'superdoc/ui/react';
-import { exportDocx, type Engine } from './engine/engine';
+import { exportDocx, runCommand, type Engine } from './engine/engine';
+import { handleEditorShortcut } from './lib/shortcuts';
 import { ensureDocxName, pickDocx, saveBlob, shareBlob } from './lib/files';
 import { registerServiceWorker } from './pwa/register';
 import { Backstage } from './ui/Backstage';
@@ -72,11 +73,13 @@ export function App() {
   // Globale Tastenkürzel (Formatierung übernimmt der Editor selbst).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (backstage && e.key === 'Escape') { setBackstage(false); return; }
+      if (engine.current && handleEditorShortcut(e, (id, payload) => runCommand(engine.current!, id, payload))) return;
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const k = e.key.toLowerCase();
       if (k === 's') { e.preventDefault(); if (e.shiftKey) { setBackstage(true); } else void save(); }
       else if (k === 'o') { e.preventDefault(); void open(); }
-      else if (k === 'n') { e.preventDefault(); newDoc(); }
+      else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newDoc(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -102,11 +105,7 @@ export function App() {
     const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/gif' });
     input.onchange = () => {
       const f = input.files?.[0];
-      const ui = (engine.current as any)?.ui;
-      if (f && ui) {
-        const r = ui.commands.get('image').execute({ src: f });
-        if (r && r.ok === false) notify('Bild konnte nicht eingefügt werden.', true);
-      }
+      if (f && engine.current && !runCommand(engine.current, 'image', { src: f })) notify('Bild konnte nicht eingefügt werden.', true);
     };
     input.click();
   };

@@ -6,6 +6,7 @@
 import { SuperDoc } from 'superdoc';
 import 'superdoc/style.css';
 import { superdocFonts } from '@superdoc/fonts';
+import type { CommandId } from 'superdoc/ui';
 
 export type Engine = SuperDoc;
 
@@ -49,6 +50,16 @@ export async function exportDocx(engine: Engine): Promise<Blob> {
   const out = await (engine as any).export({ triggerDownload: false });
   if (!(out instanceof Blob)) throw new Error('Export lieferte keine Datei.');
   return out.type ? out : new Blob([out], { type: DOCX_MIME });
+}
+
+/** Führt einen Befehl des UI-Controllers aus (z. B. für Tastenkürzel). Liefert false bei Ablehnung. */
+export function runCommand(engine: Engine, id: CommandId, payload?: unknown): boolean {
+  const r = (engine as any).ui?.commands.get(id)?.execute(payload);
+  return !(r === false || (r && typeof r === 'object' && (r.ok === false || r.success === false)));
+}
+
+export function getZoom(engine: Engine | null): number {
+  return (engine as any)?.ui?.zoom?.getSnapshot?.().value ?? 100;
 }
 
 export function destroyEditor(engine: Engine | null) {

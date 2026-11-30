@@ -2,6 +2,7 @@
 import { Redo2, Save, Undo2 } from 'lucide-react';
 import { useSuperDocCommand, useSuperDocZoom } from 'superdoc/ui/react';
 import { Btn } from './controls';
+import { clampZoom, ZOOM_MAX, ZOOM_MIN } from '../lib/zoom';
 
 export function TitleBar({ name, dirty, onSave }: { name: string; dirty: boolean; onSave: () => void }) {
   const undo = useSuperDocCommand('undo');
@@ -25,7 +26,7 @@ export function StatusBar({ pages }: { pages: number }) {
   const zoom = useSuperDocZoom();
   const cmd = useSuperDocCommand('zoom');
   const value = Math.round(zoom.value || 100);
-  const set = (v: number) => cmd.execute(Math.max(zoom.min || 25, Math.min(zoom.max || 400, Math.round(v))));
+  const set = (v: number) => cmd.execute(clampZoom(v));
   return (
     <footer className="statusbar">
       <span>{pages > 0 ? `${pages} ${pages === 1 ? 'Seite' : 'Seiten'}` : ''}</span>
@@ -33,7 +34,7 @@ export function StatusBar({ pages }: { pages: number }) {
       <span className="spacer" />
       <div className="zoom">
         <button aria-label="Verkleinern" onClick={() => set(value - 10)}>−</button>
-        <input type="range" min={zoom.min || 25} max={Math.min(zoom.max || 300, 300)} value={value}
+        <input type="range" min={ZOOM_MIN} max={ZOOM_MAX} step={5} value={value}
           aria-label="Zoom" onChange={(e) => set(Number(e.target.value))} />
         <button aria-label="Vergrößern" onClick={() => set(value + 10)}>+</button>
         <span style={{ width: 40, textAlign: 'right' }}>{value} %</span>

@@ -213,3 +213,28 @@ button, select, input { font: inherit; color: inherit; }
 @media (max-width: 900px) {
   .titlebar .docname { max-width: 30vw; }
 }
+
+/* ---------- Formatvorlagen-Galerie ---------- */
+.style-gallery { display: flex; align-items: stretch; height: 66px; border: 1px solid var(--border); border-radius: var(--radius); background: #222327; }
+.style-tiles { display: flex; gap: 2px; padding: 2px; }
+.style-tile {
+  width: 90px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
+  padding: 4px 8px; border: 1px solid transparent; border-radius: 3px; background: none; cursor: pointer; overflow: hidden;
+}
+.style-tile:hover:not(:disabled) { background: var(--bg-hover); }
+.style-tile.on { border-color: #3e6590; background: var(--bg-pressed); }
+.style-tile:disabled { opacity: .4; cursor: default; }
+.style-sample { font-size: 12px; white-space: nowrap; line-height: 1.1; }
+.style-name { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.style-more { height: 100% !important; min-width: 22px !important; border-left: 1px solid var(--border) !important; border-radius: 0 var(--radius) var(--radius) 0 !important; }
+
+/* ---------- Eingabe mit Liste (Schriftgrad) ---------- */
+.combo { display: inline-flex; align-items: stretch; }
+.combo .sel { border-radius: var(--radius) 0 0 var(--radius); width: 46px; padding: 0 6px; cursor: text; }
+.combo-btn {
+  width: 22px; border: 1px solid var(--border-strong); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0;
+  background: #1f2023; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; height: 100%;
+}
+.combo .pop-wrap { align-items: stretch; }
+.combo-btn:hover:not(:disabled) { background: var(--bg-hover); }
+.combo-btn:disabled { opacity: .4; }

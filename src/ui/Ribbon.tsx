@@ -5,12 +5,13 @@ import {
   Scissors, Search, Strikethrough, Table, Underline, Undo2, ZoomIn, ZoomOut, Hash, FileText, AArrowUp, AArrowDown,
   ArrowUpDown, Columns2, ScanLine,
 } from 'lucide-react';
-import {
-  useSuperDocCommand, useSuperDocFontOptions, useSuperDocFontSizeOptions, useSuperDocSlice, useSuperDocZoom,
-} from 'superdoc/ui/react';
-import type { StylesSlice } from 'superdoc/ui';
+import { useEffect, useState } from 'react';
+import { BUNDLED_FAMILY_NAMES } from '@superdoc/fonts';
+import { useSuperDocCommand, useSuperDocFontOptions, useSuperDocZoom } from 'superdoc/ui/react';
+import { StyleGallery } from './StyleGallery';
 import { Btn, Caret, Cmd, ColorCmd, Dropdown, Group, keepFocus } from './controls';
 import { clipboardAction } from '../lib/clipboard';
+import { clampZoom } from '../lib/zoom';
 
 export type TabId = 'start' | 'insert' | 'layout' | 'view';
 const TABS: [TabId, string][] = [['start', 'Start'], ['insert', 'Einfügen'], ['layout', 'Layout'], ['view', 'Ansicht']];
@@ -98,7 +99,7 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
         </div>
       </Group>
       <Group label="Formatvorlagen">
-        <StyleSelect />
+        <StyleGallery />
       </Group>
       <Group label="Bearbeiten">
         <div className="stack">
@@ -125,7 +126,7 @@ function LineHeight() {
         <div className="menu">
           {[1, 1.15, 1.5, 2, 2.5, 3].map((v) => (
             <button key={v} onClick={() => { cmd.execute(v); close(); }}>
-              {Number(cmd.value) === v ? '✓ ' : ' '}{v.toLocaleString('de-DE', { minimumFractionDigits: 1 })}
+              {v.toLocaleString('de-DE', { minimumFractionDigits: 1 })}
             </button>
           ))}
         </div>
@@ -134,49 +135,57 @@ function LineHeight() {
   );
 }
 
+/** Schriften, für die ein maßgleicher Ersatz offline mitgeliefert wird (plus Aptos, Word-Standard ab 2024). */
+const FONTS = [...new Set(['Aptos', ...BUNDLED_FAMILY_NAMES.filter((f) => !/^(Arial MT|Courier|Times|Helvetica|ITC Bookman)$/.test(f))])]
+  .sort((a, b) => a.localeCompare(b, 'de'));
+const SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
+
 function FontFamilySelect() {
   const cmd = useSuperDocCommand('font-family');
-  const options = useSuperDocFontOptions();
+  const docFonts = useSuperDocFontOptions();
   const current = typeof cmd.value === 'string' ? cmd.value : '';
-  const list = current && !options.some((o) => o.value === current || o.label === current)
-    ? [{ value: current, label: current }, ...options] : options;
+  const list = [...new Set([...(current ? [current] : []), ...docFonts.map((o) => o.label), ...FONTS])]
+    .sort((a, b) => a.localeCompare(b, 'de'));
   return (
     <select className="sel font" aria-label="Schriftart" disabled={!cmd.enabled} value={current}
-      onChange={(e) => cmd.execute(e.target.value)}>
+      onChange={(e) => cmd.execute(e.target.value)} style={current ? { fontFamily: `"${current}"` } : undefined}>
       {!current && <option value="">&nbsp;</option>}
-      {list.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      {list.map((f) => <option key={f} value={f} style={{ fontFamily: `"${f}"` }}>{f}</option>)}
     </select>
   );
 }
 
+/** Schriftgrad: Liste wie in Word, eigene Werte per Eingabe (Enter). */
 function FontSizeSelect() {
   const cmd = useSuperDocCommand('font-size');
-  const options = useSuperDocFontSizeOptions();
   const current = cmd.value == null ? '' : String(cmd.value).replace(/pt$/, '');
-  const list = current && !options.some((o) => o.value.replace(/pt$/, '') === current)
-    ? [{ value: current, label: current }, ...options] : options;
+  const [text, setText] = useState(current);
+  useEffect(() => setText(current), [current]);
+  const apply = (v: string) => {
+    const n = Number(v.replace(',', '.'));
+    if (n >= 1 && n <= 1638) cmd.execute(Math.round(n * 2) / 2);
+    else setText(current);
+  };
   return (
-    <select className="sel size" aria-label="Schriftgrad" disabled={!cmd.enabled} value={current}
-      onChange={(e) => cmd.execute(Number(e.target.value))}>
-      {!current && <option value="">&nbsp;</option>}
-      {list.map((o) => { const v = o.value.replace(/pt$/, ''); return <option key={v} value={v}>{o.label.replace(/pt$/, '')}</option>; })}
-    </select>
-  );
-}
-
-const EMPTY_STYLES = { quickGallery: [], activeParagraphStyleId: null } as unknown as StylesSlice;
-
-function StyleSelect() {
-  const cmd = useSuperDocCommand('linked-style');
-  const styles = useSuperDocSlice((ui) => ui.styles, EMPTY_STYLES);
-  const gallery = styles.quickGallery ?? [];
-  const active = styles.activeParagraphStyleId ?? '';
-  return (
-    <select className="sel style" aria-label="Formatvorlage" disabled={!cmd.enabled || !gallery.length} value={active}
-      onChange={(e) => cmd.execute(e.target.value)}>
-      {!gallery.some((s) => s.id === active) && <option value={active}>{active || '–'}</option>}
-      {gallery.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-    </select>
+    <span className="combo size">
+      <input className="sel size" aria-label="Schriftgrad" inputMode="decimal" disabled={!cmd.enabled}
+        value={text.replace('.', ',')} onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(text); } else if (e.key === 'Escape') setText(current); }}
+        onBlur={() => text !== current && apply(text)} onFocus={(e) => e.target.select()} />
+      <Dropdown title="Schriftgrad" trigger={(t) => (
+        <button type="button" className="combo-btn" aria-label="Schriftgrad wählen" disabled={!cmd.enabled} onClick={t} {...keepFocus}><Caret /></button>
+      )}>
+        {(close) => (
+          <div className="menu" style={{ minWidth: 70, maxHeight: 320, overflowY: 'auto' }}>
+            {SIZES.map((v) => (
+              <button key={v} onClick={() => { cmd.execute(v); close(); }}>
+                {String(v).replace('.', ',')}
+              </button>
+            ))}
+          </div>
+        )}
+      </Dropdown>
+    </span>
   );
 }
 
@@ -241,7 +250,7 @@ function ViewTab() {
   const zoom = useSuperDocZoom();
   const cmd = useSuperDocCommand('zoom');
   const fit = useSuperDocCommand('zoom-fit-width');
-  const set = (v: number) => cmd.execute(Math.max(zoom.min || 25, Math.min(zoom.max || 400, Math.round(v))));
+  const set = (v: number) => cmd.execute(clampZoom(v));
   return (
     <>
       <Group label="Anzeigen">
