@@ -1,30 +1,47 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SuperDocUIProvider } from 'superdoc/ui/react';
 import { exportDocx, runCommand, type Engine } from './engine/engine';
+import { printDocument } from './engine/print';
 import { handleEditorShortcut } from './lib/shortcuts';
 import { ensureDocxName, pickDocx, saveBlob, shareBlob } from './lib/files';
+import {
+  addRecent, getDraft, listRecent, markDraftClean, clearDraft, requestPersistence, saveDraft, type Draft, type RecentDoc,
+} from './lib/storage';
 import { registerServiceWorker } from './pwa/register';
 import { Backstage } from './ui/Backstage';
 import { StatusBar, TitleBar } from './ui/Chrome';
 import { EditorHost } from './ui/EditorHost';
 import { Ribbon, type TabId } from './ui/Ribbon';
 
-interface DocState { id: number; blob: Blob | null; name: string; }
-interface Toast { text: string; error?: boolean; action?: { label: string; run: () => void } }
+interface DocState { id: number; blob: Blob | null; name: string; restored?: boolean; }
+interface Toast { text: string; error?: boolean; sticky?: boolean; action?: { label: string; run: () => void } }
+
+/** Automatische Sicherung: nach 4 s Pause, spätestens alle 30 s während des Schreibens. */
+const AUTOSAVE_IDLE_MS = 4000;
+const AUTOSAVE_MAX_MS = 30000;
 
 export function App() {
   const [doc, setDoc] = useState<DocState>({ id: 0, blob: null, name: 'Dokument1.docx' });
   const [tab, setTab] = useState<TabId>('start');
   const [backstage, setBackstage] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [autoSavedAt, setAutoSavedAt] = useState<number | null>(null);
   const [pages, setPages] = useState(0);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [recovery, setRecovery] = useState<Draft | null>(null);
+  const [recent, setRecent] = useState<RecentDoc[]>([]);
   const engine = useRef<Engine | null>(null);
   const ready = useRef(false);
+  const dirtyRef = useRef(false);
+  const nameRef = useRef(doc.name);
+  const recoveryRef = useRef<Draft | null>(null);
+  dirtyRef.current = dirty;
+  nameRef.current = doc.name;
+  recoveryRef.current = recovery;
 
   const notify = useCallback((text: string, error = false, action?: Toast['action']) => setToast({ text, error, action }), []);
   useEffect(() => {
-    if (!toast || toast.action) return;
+    if (!toast || toast.action || toast.sticky) return;
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
@@ -32,23 +49,67 @@ export function App() {
   useEffect(() => registerServiceWorker((activate) =>
     notify('Eine neue Version ist verfügbar.', false, { label: 'Aktualisieren', run: activate })), [notify]);
 
-  const confirmDiscard = () => !dirty || confirm('Ungespeicherte Änderungen verwerfen?');
+  // Start: Speicher dauerhaft anfordern, nicht gesicherte Änderungen zur Wiederherstellung anbieten.
+  useEffect(() => {
+    void requestPersistence();
+    getDraft().then((d) => { if (d && !d.clean) setRecovery(d); }).catch((e) => console.warn('Sicherung nicht lesbar', e));
+  }, []);
 
-  const load = useCallback((blob: Blob | null, name: string) => {
+  // ---------- Automatische Sicherung ----------
+  const timer = useRef<number | undefined>(undefined);
+  const firstChange = useRef(0);
+  const flushDraft = useCallback(async () => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    firstChange.current = 0;
+    if (!engine.current || !dirtyRef.current || recoveryRef.current) return;
+    try {
+      const blob = await exportDocx(engine.current);
+      await saveDraft({ name: nameRef.current, blob, savedAt: Date.now(), clean: false });
+      setAutoSavedAt(Date.now());
+    } catch (e) {
+      console.warn('Automatische Sicherung fehlgeschlagen', e);
+    }
+  }, []);
+  const scheduleDraft = useCallback(() => {
+    const now = Date.now();
+    if (!firstChange.current) firstChange.current = now;
+    clearTimeout(timer.current);
+    const wait = Math.max(0, Math.min(AUTOSAVE_IDLE_MS, AUTOSAVE_MAX_MS - (now - firstChange.current)));
+    timer.current = window.setTimeout(() => void flushDraft(), wait);
+  }, [flushDraft]);
+  // Android beendet Apps im Hintergrund – beim Verlassen sofort sichern.
+  useEffect(() => {
+    const h = () => { if (document.visibilityState === 'hidden') void flushDraft(); };
+    document.addEventListener('visibilitychange', h);
+    window.addEventListener('pagehide', h);
+    return () => { document.removeEventListener('visibilitychange', h); window.removeEventListener('pagehide', h); };
+  }, [flushDraft]);
+
+  const confirmDiscard = () => !dirty || confirm('Ungespeicherte Änderungen verwerfen?\n(Eine automatische Sicherung bleibt bis zum nächsten Bearbeiten erhalten.)');
+
+  const load = useCallback((blob: Blob | null, name: string, restored = false) => {
+    clearTimeout(timer.current);
     ready.current = false;
     engine.current = null;
-    setDirty(false);
+    setDirty(restored);
+    setAutoSavedAt(null);
     setPages(0);
-    setDoc((d) => ({ id: d.id + 1, blob, name }));
+    setDoc((d) => ({ id: d.id + 1, blob, name, restored }));
     setBackstage(false);
   }, []);
+
+  const openFile = useCallback((f: File | Blob, name: string) => {
+    load(f, name);
+    void addRecent(name, f).catch(() => {});
+  }, [load]);
 
   const open = useCallback(async () => {
     if (!confirmDiscard()) return;
     const f = await pickDocx();
-    if (f) load(f, f.name);
+    if (f) openFile(f, f.name);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty, load]);
+  }, [dirty, openFile]);
 
   const newDoc = () => { if (confirmDiscard()) load(null, 'Dokument1.docx'); };
 
@@ -62,6 +123,9 @@ export function App() {
       setDoc((d) => ({ ...d, name: file }));
       setDirty(false);
       setBackstage(false);
+      clearTimeout(timer.current);
+      await markDraftClean().catch(() => {});
+      await addRecent(file, blob).catch(() => {});
       notify(share ? 'Dokument geteilt.' : `Gespeichert: ${file}`);
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
@@ -70,7 +134,20 @@ export function App() {
     }
   }, [doc.name, notify]);
 
-  // Globale Tastenkürzel (Formatierung übernimmt der Editor selbst).
+  const print = useCallback(async () => {
+    if (!engine.current) return;
+    setBackstage(false);
+    setToast({ text: 'PDF wird vorbereitet …', sticky: true });
+    try {
+      await printDocument(engine.current, doc.name);
+      setToast(null);
+    } catch (e) {
+      console.error(e);
+      notify(`PDF-Export fehlgeschlagen: ${(e as Error).message}`, true);
+    }
+  }, [doc.name, notify]);
+
+  // Globale Tastenkürzel (Formatierung übernimmt größtenteils der Editor selbst).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (backstage && e.key === 'Escape') { setBackstage(false); return; }
@@ -80,6 +157,7 @@ export function App() {
       if (k === 's') { e.preventDefault(); if (e.shiftKey) { setBackstage(true); } else void save(); }
       else if (k === 'o') { e.preventDefault(); void open(); }
       else if (k === 'n' && !e.shiftKey) { e.preventDefault(); newDoc(); }
+      else if (k === 'p') { e.preventDefault(); void print(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -97,9 +175,11 @@ export function App() {
     const lq = (window as any).launchQueue;
     lq?.setConsumer(async (p: { files?: FileSystemFileHandle[] }) => {
       const h = p.files?.[0];
-      if (h) { const f = await h.getFile(); load(f, f.name); }
+      if (h) { const f = await h.getFile(); openFile(f, f.name); }
     });
-  }, [load]);
+  }, [openFile]);
+
+  useEffect(() => { if (backstage) listRecent().then(setRecent).catch(() => setRecent([])); }, [backstage]);
 
   const insertImage = () => {
     const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/gif' });
@@ -110,23 +190,40 @@ export function App() {
     input.click();
   };
 
+  const restore = () => {
+    if (!recovery) return;
+    const d = recovery;
+    setRecovery(null);
+    load(d.blob, d.name, true);
+  };
+  const discardRecovery = () => { setRecovery(null); void clearDraft(); };
+
   return (
     <SuperDocUIProvider>
       <div className="app">
-        <TitleBar name={doc.name} dirty={dirty} onSave={() => void save()} />
+        <TitleBar name={doc.name} dirty={dirty} autoSavedAt={autoSavedAt} onSave={() => void save()} />
         <Ribbon tab={tab} onTab={setTab} onFile={() => setBackstage(true)} onInsertImage={insertImage} onNotify={(m) => notify(m)} />
+        {recovery && (
+          <div className="infobar" role="alert">
+            <strong>Wiederherstellung:</strong>
+            <span>Nicht gespeicherte Änderungen an „{recovery.name}“ vom {new Date(recovery.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}.</span>
+            <button className="btn primary" onClick={restore}>Wiederherstellen</button>
+            <button className="btn" onClick={discardRecovery}>Verwerfen</button>
+          </div>
+        )}
         <EditorHost
           key={doc.id}
           document={doc.blob}
           onReady={(e) => { engine.current = e; (window as any).__engine = e; setTimeout(() => { ready.current = true; }, 300); }}
-          onUpdate={() => { if (ready.current) setDirty(true); }}
+          onUpdate={() => { if (ready.current) { setDirty(true); dirtyRef.current = true; scheduleDraft(); } }}
           onPageCount={setPages}
         />
         <StatusBar pages={pages} />
       </div>
       {backstage && (
-        <Backstage name={doc.name} onClose={() => setBackstage(false)} onNew={newDoc} onOpen={() => void open()}
-          onSave={(n) => void save(n)} onShare={(n) => void save(n, true)} />
+        <Backstage name={doc.name} recent={recent} onClose={() => setBackstage(false)} onNew={newDoc} onOpen={() => void open()}
+          onOpenRecent={(r) => { if (confirmDiscard()) openFile(r.blob, r.name); }}
+          onSave={(n) => void save(n)} onShare={(n) => void save(n, true)} onPrint={() => void print()} />
       )}
       {toast && (
         <div className={`toast${toast.error ? ' error' : ''}`} role="status">

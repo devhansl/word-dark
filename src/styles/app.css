@@ -238,3 +238,37 @@ button, select, input { font: inherit; color: inherit; }
 .combo .pop-wrap { align-items: stretch; }
 .combo-btn:hover:not(:disabled) { background: var(--bg-hover); }
 .combo-btn:disabled { opacity: .4; }
+
+/* ---------- Hinweisleiste (Wiederherstellung) ---------- */
+.infobar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 8px 14px; background: #3a3320; border-bottom: 1px solid #5a4d25; color: #f1e3b5;
+}
+.infobar .btn { height: 30px; }
+
+/* ---------- Zuletzt verwendet ---------- */
+.recent { display: flex; flex-direction: column; max-width: 820px; }
+.recent-row {
+  display: grid; grid-template-columns: 22px 1fr auto 80px; gap: 14px; align-items: center;
+  padding: 10px 12px; border: 0; border-radius: 4px; background: none; cursor: pointer; text-align: left;
+}
+.recent-row:hover { background: var(--bg-hover); }
+.recent-row svg { width: 20px; height: 20px; color: var(--accent-strong); }
+.recent-row .r-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-row .r-meta { color: var(--text-faint); font-size: 12px; text-align: right; }
+.backstage nav button.on { background: rgba(255,255,255,.1); }
+
+/* ---------- Druck / PDF ---------- */
+.print-stage {
+  /* Unsichtbar, aber im Fenster: Die Engine zeichnet Kopf-/Fußzeilen nur für sichtbare Seiten. */
+  position: fixed; inset: 0; z-index: -1; overflow: auto; opacity: 0; pointer-events: none;
+}
+.print-root { display: none; color: #000; background: #fff; font-family: Calibri, Carlito, sans-serif; }
+@media print {
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  body.printing > :not(.print-root) { display: none !important; }
+  body.printing .print-root { display: block; }
+  .print-page { position: relative; overflow: hidden; break-after: page; break-inside: avoid; background: #fff; }
+  .print-page:last-child { break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

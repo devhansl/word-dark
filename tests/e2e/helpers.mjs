@@ -74,8 +74,8 @@ export async function selectText(page, text) {
   await page.waitForTimeout(250);
 }
 
-export async function clickText(page, text, where = 'start') {
-  const r = await textRect(page, text);
+export async function clickText(page, text, where = 'start', nth = 0) {
+  const r = await textRect(page, text, nth);
   if (!r) throw new Error(`Text nicht gefunden: ${text}`);
   await page.mouse.click(where === 'end' ? r.x + r.w - 1 : r.x + 1, r.cy);
   await page.waitForTimeout(200);

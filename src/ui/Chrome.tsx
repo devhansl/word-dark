@@ -4,7 +4,9 @@ import { useSuperDocCommand, useSuperDocZoom } from 'superdoc/ui/react';
 import { Btn } from './controls';
 import { clampZoom, ZOOM_MAX, ZOOM_MIN } from '../lib/zoom';
 
-export function TitleBar({ name, dirty, onSave }: { name: string; dirty: boolean; onSave: () => void }) {
+const hhmm = (t: number) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+export function TitleBar({ name, dirty, autoSavedAt, onSave }: { name: string; dirty: boolean; autoSavedAt: number | null; onSave: () => void }) {
   const undo = useSuperDocCommand('undo');
   const redo = useSuperDocCommand('redo');
   return (
@@ -16,7 +18,10 @@ export function TitleBar({ name, dirty, onSave }: { name: string; dirty: boolean
         <Btn icon={Redo2} label="Wiederholen (Strg+Y)" disabled={!redo.enabled} onClick={() => redo.execute()} />
       </div>
       <span className="docname" title={name}>{name}</span>
-      <span className={`state${dirty ? ' dirty' : ''}`}>{dirty ? '• Nicht gespeichert' : 'Gespeichert'}</span>
+      <span className={`state${dirty ? ' dirty' : ''}`}
+        title={dirty ? 'Änderungen sind noch nicht als Datei gespeichert. Eine automatische Sicherung liegt lokal auf dem Gerät.' : undefined}>
+        {dirty ? `• Nicht gespeichert${autoSavedAt ? ` · gesichert ${hhmm(autoSavedAt)}` : ''}` : 'Gespeichert'}
+      </span>
       <span className="spacer" />
     </header>
   );
