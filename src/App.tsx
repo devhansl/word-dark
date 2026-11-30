@@ -26,7 +26,7 @@ import { compareWith, exportAs, type ExportFormat } from './engine/docops4';
 import { readDocProps, writeDocProps, EMPTY_PROPS, type DocProps } from './lib/docprops';
 import { CommandPalette, DocTabs, VerticalRuler, type DocTab, type PaletteCommand } from './ui/workspace';
 import { ThesaurusPane } from './ui/features';
-import { insertPageBreak } from './engine/docops';
+import { insertPageBreak, setMargins } from './engine/docops';
 
 async function fetchTemplate(file: string): Promise<Blob | null> {
   try { const r = await fetch(`./vorlagen/${file}`); return r.ok ? await r.blob() : null; } catch { return null; }
@@ -467,7 +467,8 @@ export function App() {
           </div>
         )}
         <div className="workspace">
-        {rulers && <VerticalRuler engine={() => engine.current} revision={revision} />}
+        {rulers && <VerticalRuler engine={() => engine.current} revision={revision}
+          onMargins={(top, bottom) => { if (engine.current) void setMargins(engine.current, { top: top / 2.54, bottom: bottom / 2.54 }).then(() => setRevision((r) => r + 1)).catch((err) => notify((err as Error).message, true)); }} />}
         {navOpen && <NavPane onClose={() => { setNavOpen(false); setReplaceMode(false); }} revision={revision} focusSearch={focusSearch} replace={replaceMode} onReplaceToggle={setReplaceMode} />}
         {doc.id > 0 && <EditorHost
           key={doc.id}

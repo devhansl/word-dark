@@ -24,6 +24,15 @@ export async function toggleVertAlign(e: Engine, mode: 'superscript' | 'subscrip
   ok(await doc(e).format.apply({ target, inline: { vertAlign: cur === mode ? 'baseline' : mode } }));
 }
 
+/** Hoch-/Tiefstellung der aktuellen Auswahl ('superscript' | 'subscript' | null). */
+export async function readVertAlign(e: Engine): Promise<string | null> {
+  const target = selectionTarget(e);
+  if (!target) return null;
+  const r = await doc(e).format.readSelection({ target }).catch(() => null);
+  const v = r?.properties?.vertAlign;
+  return v && (v.state === undefined || v.state === 'uniform') && (v.value === 'superscript' || v.value === 'subscript') ? v.value : null;
+}
+
 export type CaseMode = 'upper' | 'lower' | 'sentence' | 'title' | 'toggle';
 
 export function changeCaseText(t: string, mode: CaseMode) {

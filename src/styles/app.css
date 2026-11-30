@@ -617,12 +617,6 @@ body { font-size: 12.5px; letter-spacing: .005em; }
 .dt-close svg, .doctab-new svg { width: 14px; height: 14px; }
 .dt-close:hover, .doctab-new:hover { background: var(--bg-hover); }
 .doctab-new { align-self: center; color: var(--icon); }
-.vruler { width: 22px; flex: none; position: relative; overflow: hidden; background: var(--bg-canvas); border-right: 1px solid var(--border); }
-.vruler svg { position: absolute; inset: 0; height: 100%; }
-.vr-margin { fill: #3b414c; }
-.vr-body { fill: #e8ebef; }
-.vr-ticks line { stroke: #5b6270; stroke-width: 1; }
-.vr-ticks text { fill: #5b6270; font: 9px var(--font-ui); }
 .app.focus-mode .titlebar, .app.focus-mode .tabs, .app.focus-mode .ribbon, .app.focus-mode .statusbar, .app.focus-mode .doctabs, .app.focus-mode .vruler { display: none !important; }
 .app.read-mode .tabs, .app.read-mode .ribbon { display: none !important; }
 .focus-exit { position: fixed; right: 16px; top: 12px; z-index: 900; padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg-panel); color: var(--text-dim); cursor: pointer; opacity: .55; }
@@ -640,3 +634,20 @@ body { font-size: 12.5px; letter-spacing: .005em; }
 .syn-group { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 4px; border-bottom: 1px solid var(--border); }
 .syn { border: 1px solid var(--border-strong); border-radius: 12px; background: #20242b; color: var(--text); padding: 3px 9px; cursor: pointer; font-size: 12px; }
 .syn:hover { border-color: var(--accent); background: var(--bg-pressed); }
+
+/* ---------- Senkrechtes Lineal (Aussehen wie das waagerechte Lineal der Engine) ---------- */
+.vruler { width: 25px; flex: none; position: relative; overflow: hidden; background: var(--bg-canvas); touch-action: none; user-select: none; }
+.vruler .vr-page { position: absolute; left: 3px; right: 3px; background: rgba(255,255,255,.04); }
+.vruler .vr-body { position: absolute; left: 3px; right: 3px; background: rgba(255,255,255,.10); }
+.vruler .vr-tick { position: absolute; right: 4px; height: 1px; background: #666; }
+.vruler .vr-tick.quarter { width: 4px; }
+.vruler .vr-tick.half { width: 9px; }
+.vruler .vr-num { position: absolute; left: 0; right: 0; text-align: center; transform: translateY(-50%); font: 10px var(--font-ui); color: #8a8f99; line-height: 1; }
+.vruler .vr-handle { position: absolute; left: 2px; right: 2px; height: 5px; margin-top: -2px; background: #ccc; border-radius: 1px; cursor: ns-resize; z-index: 2; }
+.vruler .vr-handle::before { content: ''; position: absolute; inset: -8px 0; }
+.vruler .vr-handle:hover, .vruler .vr-handle:active { background: var(--accent); }
+.vr-tip { position: fixed; transform: translateY(-50%); padding: 2px 6px; border-radius: 4px; background: var(--bg-popover, #2f343d); border: 1px solid var(--border-strong, #555); color: var(--text); font: 11px var(--font-ui); white-space: nowrap; z-index: 5; }
+/* Randmarke der Engine an der Seitenkante: ersetzt durch die Marken im senkrechten Lineal */
+.sd-host .v2-ruler__vertical-handle { display: none !important; }
+/* Dokumentbereich als eigene Ebene: Linealmarken (z-index 10) liegen nie über Menüs/Dialogen */
+.canvas { isolation: isolate; }

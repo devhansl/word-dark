@@ -7,18 +7,25 @@ import { listSections } from '../engine/docops';
 
 // ---------- Senkrechtes Lineal ----------
 /**
- * Zeigt für die Seite in der Bildschirmmitte ein Zentimeter-Lineal mit grau hinterlegten Rändern (wie Word).
- * Zahlen zählen ab dem oberen Seitenrand nach oben und unten.
+ * Senkrechtes Lineal im Stil des waagerechten Lineals der Engine: Zentimeter ab Seitenoberkante,
+ * Teilstriche je halben Zentimeter, ziehbare Randmarken für oberen und unteren Seitenrand.
  */
-export function VerticalRuler({ engine, revision }: { engine: () => Engine | null; revision: number }) {
+export function VerticalRuler({ engine, revision, onMargins }: {
+  engine: () => Engine | null; revision: number; onMargins: (top: number, bottom: number) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const margins = useRef<{ top: number; bottom: number; height: number }[]>([]);
-  const [geo, setGeo] = useState<{ top: number; height: number; mTop: number; mBottom: number; hCm: number } | null>(null);
+  const sec = useRef({ top: 2.5, bottom: 2, height: 29.7 });
+  const [geo, setGeo] = useState<{ top: number; height: number } | null>(null);
+  const [drag, setDrag] = useState<null | { which: 'top' | 'bottom'; cm: number }>(null);
+  const [, setLoaded] = useState(0);
 
   useEffect(() => {
     const e = engine();
     if (!e) return;
-    void listSections(e).then((s) => { margins.current = s.map((x) => ({ top: x.margins.top * 2.54, bottom: x.margins.bottom * 2.54, height: x.height * 2.54 })); }).catch(() => {});
+    void listSections(e).then((s) => {
+      const x = s[0];
+      if (x) { sec.current = { top: x.margins.top * 2.54, bottom: x.margins.bottom * 2.54, height: x.height * 2.54 }; setLoaded((n) => n + 1); }
+    }).catch(() => {});
   }, [engine, revision]);
 
   useEffect(() => {
@@ -37,44 +44,57 @@ export function VerticalRuler({ engine, revision }: { engine: () => Engine | nul
       });
       if (!page) return;
       const pr = page as DOMRect;
-      const m = margins.current[0] ?? { top: 2.5, bottom: 2, height: 29.7 };
-      // Seitenhöhe in cm aus Seitenverhältnis (Hoch-/Querformat) bestimmen
-      const hCm = pr.height > pr.width ? Math.max(m.height, 1) : Math.min(m.height, 21) || 21;
-      const g = { top: pr.top - box.top, height: pr.height, mTop: m.top, mBottom: m.bottom, hCm };
-      const k = JSON.stringify(g);
+      const g = { top: Math.round(pr.top - box.top), height: Math.round(pr.height) };
+      const k = `${g.top}|${g.height}`;
       if (k !== last) { last = k; setGeo(g); }
     };
     tick();
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const ticks = useMemo(() => {
-    if (!geo) return null;
-    const pxPerCm = geo.height / geo.hCm;
-    const out: React.ReactElement[] = [];
-    for (let q = 0; q <= geo.hCm * 4; q++) {
-      const cm = q / 4, y = geo.top + cm * pxPerCm;
-      const rel = cm - geo.mTop;
-      const whole = Math.abs(rel - Math.round(rel)) < 0.01;
-      if (whole && Math.round(rel) !== 0) {
-        out.push(<text key={`t${q}`} x="11" y={y + 3} textAnchor="middle">{Math.abs(Math.round(rel))}</text>);
-      } else {
-        const w = q % 2 === 0 ? 6 : 3;
-        out.push(<line key={`l${q}`} x1={11 - w / 2} x2={11 + w / 2} y1={y} y2={y} />);
-      }
-    }
-    return { pxPerCm, out };
-  }, [geo]);
-
+  if (!geo) return <div className="vruler" ref={ref} aria-hidden="true" />;
+  const hCm = sec.current.height || 29.7;
+  const px = geo.height / hCm; // Pixel je Zentimeter (inkl. Zoom)
+  const topCm = drag?.which === 'top' ? drag.cm : sec.current.top;
+  const botCm = drag?.which === 'bottom' ? drag.cm : sec.current.bottom;
+  const els: React.ReactElement[] = [];
+  for (let h = 0; h <= Math.floor(hCm * 4); h++) {
+    const y = geo.top + (h / 4) * px;
+    if (h % 4 === 0) {
+      if (h > 0 && h / 4 < hCm) els.push(<span key={`n${h}`} className="vr-num" style={{ top: y }}>{h / 4}</span>);
+    } else els.push(<i key={`t${h}`} className={h % 2 === 0 ? 'vr-tick half' : 'vr-tick quarter'} style={{ top: y }} />);
+  }
+  const startDrag = (which: 'top' | 'bottom') => (ev: React.PointerEvent) => {
+    ev.preventDefault();
+    const el = ev.currentTarget as HTMLElement;
+    el.setPointerCapture?.(ev.pointerId);
+    const box = ref.current!.getBoundingClientRect();
+    const toCm = (clientY: number) => {
+      const fromTop = (clientY - box.top - geo.top) / px;
+      const v = which === 'top' ? fromTop : hCm - fromTop;
+      return Math.max(0, Math.min(hCm / 2 - 1, Math.round(v * 20) / 20)); // 0,5-mm-Schritte
+    };
+    let cur = which === 'top' ? sec.current.top : sec.current.bottom;
+    setDrag({ which, cm: cur });
+    const move = (m: PointerEvent) => { cur = toCm(m.clientY); setDrag({ which, cm: cur }); };
+    const up = () => {
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      setDrag(null);
+      if (which === 'top') { sec.current.top = cur; onMargins(cur, sec.current.bottom); } else { sec.current.bottom = cur; onMargins(sec.current.top, cur); }
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  };
+  const fmt = (v: number) => v.toFixed(2).replace('.', ',') + ' cm';
   return (
-    <div className="vruler" ref={ref} aria-hidden="true" title="Senkrechtes Lineal (cm)">
-      {geo && ticks && (
-        <svg width="22" height="100%">
-          <rect x="3" y={geo.top} width="16" height={geo.height} className="vr-margin" />
-          <rect x="3" y={geo.top + geo.mTop * ticks.pxPerCm} width="16" height={geo.height - (geo.mTop + geo.mBottom) * ticks.pxPerCm} className="vr-body" />
-          <g className="vr-ticks">{ticks.out}</g>
-        </svg>
-      )}
+    <div className="vruler" ref={ref} title="Senkrechtes Lineal (cm) – Randmarken ziehen ändert den Seitenrand">
+      <div className="vr-page" style={{ top: geo.top, height: geo.height }} />
+      <div className="vr-body" style={{ top: geo.top + topCm * px, height: Math.max(0, geo.height - (topCm + botCm) * px) }} />
+      {els}
+      <div className="vr-handle" role="slider" aria-label="Oberer Seitenrand" aria-valuenow={topCm} title={`Oberer Rand: ${fmt(topCm)}`}
+        style={{ top: geo.top + topCm * px }} onPointerDown={startDrag('top')} />
+      <div className="vr-handle" role="slider" aria-label="Unterer Seitenrand" aria-valuenow={botCm} title={`Unterer Rand: ${fmt(botCm)}`}
+        style={{ top: geo.top + geo.height - botCm * px }} onPointerDown={startDrag('bottom')} />
+      {drag && ref.current && <div className="vr-tip" style={{ left: ref.current.getBoundingClientRect().right + 4, top: ref.current.getBoundingClientRect().top + (drag.which === 'top' ? geo.top + topCm * px : geo.top + geo.height - botCm * px) }}>{fmt(drag.cm)}</div>}
     </div>
   );
 }

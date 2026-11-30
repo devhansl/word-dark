@@ -6,13 +6,13 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FONT_MENU } from '../engine/fonts';
-import { useSuperDocCommand, useSuperDocFontOptions } from 'superdoc/ui/react';
+import { useSuperDocCommand, useSuperDocFontOptions, useSuperDocHost, useSuperDocSelection } from 'superdoc/ui/react';
 import { StyleGallery } from './StyleGallery';
 import { Btn, Caret, Cmd, ColorCmd, Dropdown, Group, keepFocus } from './controls';
 import { ImageTab, InsertTab, LayoutTab, ReferencesTab, ReviewTab, TableTab, ViewTab } from './tabs';
 import { useApp, useOp } from './AppContext';
 import type { Engine } from '../engine/engine';
-import { changeCase, toggleVertAlign, type CaseMode } from '../engine/docops3';
+import { changeCase, readVertAlign, toggleVertAlign, type CaseMode } from '../engine/docops3';
 import { ParagraphDialog } from './dialogs';
 import { BorderShadingButtons, ListButtons } from './features';
 import { clipboardAction } from '../lib/clipboard';
@@ -94,8 +94,7 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
             <Cmd id="italic" icon={Italic} label="Kursiv" title="Kursiv (Strg+I)" />
             <Cmd id="underline" icon={Underline} label="Unterstrichen" title="Unterstrichen (Strg+U)" />
             <Cmd id="strikethrough" icon={Strikethrough} label="Durchgestrichen" />
-            <OpBtn icon={Superscript} label="Hochgestellt (Strg++)" run={(e) => toggleVertAlign(e, 'superscript')} />
-            <OpBtn icon={Subscript} label="Tiefgestellt (Strg+#)" run={(e) => toggleVertAlign(e, 'subscript')} />
+            <VertAlignButtons />
             <CaseMenu />
             <span className="sep" />
             <ColorCmd id="highlight-color" icon={Highlighter} label="Texthervorhebungsfarbe" kind="highlight" />
@@ -139,10 +138,31 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
   );
 }
 
-/** Schaltfläche, die eine Dokumentoperation ausführt (Fehler werden gemeldet). */
-function OpBtn({ icon, label, run }: { icon: typeof Bold; label: string; run: (e: Engine) => Promise<unknown> }) {
+/** Hoch-/Tiefgestellt: leuchten wie Fett/Kursiv, solange die Auswahl so formatiert ist. */
+function VertAlignButtons() {
+  const host = useSuperDocHost() as unknown as Engine | null;
+  const selection = useSuperDocSelection();
   const op = useOp();
-  return <Btn icon={icon} label={label} onClick={() => op(run)} />;
+  const [va, setVa] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const key = JSON.stringify((selection.selectionTarget as any) ?? null);
+  useEffect(() => {
+    if (!host) return;
+    let alive = true;
+    const t = setTimeout(() => { void readVertAlign(host).then((v) => { if (alive) setVa(v); }); }, 60);
+    return () => { alive = false; clearTimeout(t); };
+  }, [host, key, tick]);
+  const toggle = (mode: 'superscript' | 'subscript') => void op(async (e) => {
+    await toggleVertAlign(e, mode);
+    setVa((v) => (v === mode ? null : mode));
+    setTick((n) => n + 1);
+  });
+  return (
+    <>
+      <Btn icon={Superscript} label="Hochgestellt (Strg++)" on={va === 'superscript'} onClick={() => toggle('superscript')} />
+      <Btn icon={Subscript} label="Tiefgestellt (Strg+#)" on={va === 'subscript'} onClick={() => toggle('subscript')} />
+    </>
+  );
 }
 
 function CaseMenu() {
