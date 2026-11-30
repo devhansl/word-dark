@@ -47,6 +47,8 @@ const tctx = (e: Engine) => {
 };
 export async function sortTable(e: Engine, desc: boolean, type: 'text' | 'number' | 'date', skipHeader: boolean) {
   const c = tctx(e);
+  const cells = (await doc(e).tables.getCells({ nodeId: c.tableNodeId }).catch(() => null))?.cells ?? [];
+  if (cells.some((x: any) => (x.rowspan ?? 1) > 1)) throw new Error('Tabellen mit vertikal verbundenen Zellen können nicht sortiert werden.');
   ok(await doc(e).tables.sort({ nodeId: c.tableNodeId, keys: [{ columnIndex: c.columnIndex ?? 0, direction: desc ? 'descending' : 'ascending', type }], ...(skipHeader ? { skipHeaderRows: 1 } : {}) }));
 }
 export async function textToTable(e: Engine, delimiter: 'tab' | 'comma' | ';') {
@@ -90,7 +92,7 @@ export async function readFlowOptions(e: Engine): Promise<FlowOptions> {
   if (!id) return {};
   const r = await doc(e).getNode({ kind: 'block', nodeType: 'paragraph', nodeId: id }).catch(() => null);
   const p = r?.node?.paragraph?.props ?? {};
-  return { keepNext: !!p.keepNext, keepLines: !!p.keepLines, widowControl: p.widowControl !== false, pageBreakBefore: !!p.pageBreakBefore };
+  return { keepNext: !!(p.keepWithNext ?? p.keepNext), keepLines: !!p.keepLines, widowControl: p.widowControl !== false, pageBreakBefore: !!p.pageBreakBefore };
 }
 
 // ---------- Kopf-/Fußzeilen- und Seitenoptionen ----------
@@ -157,7 +159,11 @@ export async function createStyleFromSelection(e: Engine, name: string) {
     type: 'paragraph', id, name, basedOn: base, next: base,
     ...(Object.keys(run).length ? { run } : {}), ...(Object.keys(paragraph).length ? { paragraph } : {}),
   }));
-  ui(e).commands.get('linked-style').execute(id);
+  for (const p of await selectedParagraphs(e)) {
+    const t = { kind: 'block', nodeType: 'paragraph', nodeId: p.id, ...(p.story ? { story: p.story } : {}) };
+    const r = await doc(e).styles.paragraph.setStyle({ target: t, styleId: id });
+    if (r?.success === false && r.failure?.code !== 'NO_OP') ok(r);
+  }
   return id;
 }
 export async function updateStyleToSelection(e: Engine) {
@@ -178,12 +184,27 @@ export async function insertLink(e: Engine, text: string, url: string, bookmark?
     ok(await doc(e).hyperlinks.insert({ target: { kind: 'text', blockId: pt.blockId, range: { start: pt.offset ?? 0, end: pt.offset ?? 0 } }, text: text || url || bookmark, link: { destination } }));
   }
 }
+/** Link an der Cursorposition (oder in der Markierung). */
+export async function linkAtCursor(e: Engine): Promise<{ address: any; text: string; href: string; anchor: string } | null> {
+  const pt = selectionTarget(e)?.start;
+  if (!pt?.blockId) return null;
+  const list = (await doc(e).hyperlinks.list({}).catch(() => null))?.items ?? [];
+  const hit = list.find((h: any) => {
+    const a = h.address?.anchor;
+    return a?.start?.blockId === pt.blockId && a.start.offset <= (pt.offset ?? 0) && (pt.offset ?? 0) <= a.end.offset;
+  });
+  return hit ? { address: hit.address, text: hit.text ?? '', href: hit.properties?.href ?? '', anchor: hit.properties?.anchor ?? '' } : null;
+}
+export async function editLinkAtCursor(e: Engine, url: string, bookmark?: string) {
+  const l = await linkAtCursor(e);
+  if (!l) throw new Error('Kein Link an der Cursorposition.');
+  const patch = bookmark ? { anchor: bookmark, href: null } : { href: /^[a-z]+:/i.test(url) ? url : `https://${url}`, anchor: null };
+  ok(await doc(e).hyperlinks.patch({ target: l.address, patch }));
+}
 export async function removeLinkAtCursor(e: Engine) {
-  const list = (await doc(e).hyperlinks.list({})).items ?? [];
-  const id = selectionTarget(e)?.start?.blockId;
-  const hit = list.find((h: any) => h.address?.blockId === id || h.target?.blockId === id);
-  if (!hit) throw new Error('Kein Link an der Cursorposition.');
-  ok(await doc(e).hyperlinks.remove({ target: hit.address ?? hit.target, mode: 'unwrap' }));
+  const l = await linkAtCursor(e);
+  if (!l) throw new Error('Kein Link an der Cursorposition.');
+  ok(await doc(e).hyperlinks.remove({ target: l.address, mode: 'unwrap' }));
 }
 export async function listBookmarks(e: Engine): Promise<string[]> {
   return ((await doc(e).bookmarks.list({}).catch(() => null))?.items ?? []).map((b: any) => b.name).filter((n: string) => n && !n.startsWith('_'));

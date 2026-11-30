@@ -7,14 +7,18 @@ import {
 } from '../engine/docops2';
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Columns2, Columns3, Eraser, FileText, Grid3x3,
-  Hash, Image, Link, ListTree, Maximize2, Minimize2, Minus, PaintBucket, PanelLeft, PanelTop, PanelBottom, Pilcrow,
+  Hash, Image, ListTree, Maximize2, Minimize2, Minus, PaintBucket, PanelLeft, PanelTop, PanelBottom, Pilcrow,
   RectangleHorizontal, RectangleVertical, RefreshCw, SpellCheck, Settings2, SlidersHorizontal, Ruler, ScanLine, Search, SeparatorHorizontal, Square, SquareSplitHorizontal,
-  Table, TableCellsMerge, Trash2, WrapText, ZoomIn, ZoomOut, FileStack, CalendarDays, Omega, BookA, BookOpen, Focus, GitCompareArrows, Superscript, MessageSquarePlus, FilePen, Check, CheckCheck, X, Ban,
+  Table, TableCellsMerge, Trash2, WrapText, ZoomIn, ZoomOut, FileStack, CalendarDays, Omega, BookA, BookOpen, Focus, GitCompareArrows, Superscript, MessageSquarePlus, FilePen, Check, CheckCheck, X, Ban, MessagesSquare,
 } from 'lucide-react';
 import { useSuperDocCommand, useSuperDocHost, useSuperDocSelection, useSuperDocZoom } from 'superdoc/ui/react';
 import { PageSetupDialog, ParagraphDialog, TextPrompt } from './dialogs';
 import { addComment, insertNote } from '../engine/docops3';
 import { CaptionRefButtons, TableStyleControls, TabStopsDialog, WatermarkMenu } from './features';
+import {
+  CitationButtons, FormFieldMenu, ImageEditControls, IndexButtons, LineNumberMenu, LinkButtons, NoteOptionsButton, PageBorderMenu,
+  ProtectMenu, SectionOptionsButton, TableCellControls, TableDataControls, TextToTableButton,
+} from './features2';
 import { openHeaderFooter, placePageNumber, removeAllPageNumbers, type PageNumberStyle } from '../engine/headerzones';
 import { Btn, Cmd, Dropdown, Group } from './controls';
 import { useApp, useOp } from './AppContext';
@@ -34,18 +38,20 @@ export function InsertTab() {
       <Group label="Seiten">
         <Btn icon={SeparatorHorizontal} label="Seitenumbruch" large title="Seitenumbruch (Strg+Enter)" onClick={insertPageBreak} />
       </Group>
-      <Group label="Tabellen"><TableInsert /></Group>
+      <Group label="Tabellen"><TableInsert /><TextToTableButton /></Group>
       <Group label="Illustrationen"><Btn icon={Image} label="Bilder" large onClick={insertImage} /></Group>
-      <Group label="Links"><Cmd id="link" icon={Link} label="Link" large /></Group>
+      <Group label="Links"><LinkButtons /></Group>
       <Group label="Kopf- und Fußzeile">
         <Btn icon={PanelTop} label="Kopfzeile" large onClick={() => op((e) => openHeaderFooter(e, 'header'))} />
         <Btn icon={PanelBottom} label="Fußzeile" large onClick={() => op((e) => openHeaderFooter(e, 'footer'))} />
         <PageNumberMenu />
+        <SectionOptionsButton label="Optionen" />
       </Group>
       <Group label="Text">
         <DateMenu />
         <SymbolMenu />
       </Group>
+      <Group label="Formulare"><FormFieldMenu /></Group>
     </>
   );
 }
@@ -198,6 +204,8 @@ export function LayoutTab() {
             </div>
           )}
         </Dropdown>
+        <LineNumberMenu />
+        <SectionOptionsButton />
         <Btn icon={Settings2} label="Seite einrichten" large onClick={() => setDialog('page')} />
       </Group>
       <Group label="Absatz">
@@ -207,6 +215,7 @@ export function LayoutTab() {
       </Group>
       <Group label="Seitenhintergrund">
         <WatermarkMenu />
+        <PageBorderMenu />
       </Group>
       {dialog === 'page' && <PageSetupDialog onClose={() => setDialog(null)} />}
       {dialog === 'para' && <ParagraphDialog onClose={() => setDialog(null)} />}
@@ -281,7 +290,10 @@ export function ReferencesTab() {
       <Group label="Fußnoten">
         <Btn icon={Superscript} label="Fußnote einfügen" large title="Fußnote einfügen (Strg+Alt+F)" onClick={() => setNote('footnote')} />
         <Btn icon={ArrowDownToLine} label="Endnote einfügen" large onClick={() => setNote('endnote')} />
+        <NoteOptionsButton />
       </Group>
+      <Group label="Zitate und Literaturverzeichnis"><CitationButtons /></Group>
+      <Group label="Index"><IndexButtons /></Group>
       {note && <TextPrompt title={note === 'footnote' ? 'Fußnote einfügen' : 'Endnote einfügen'} label="Text der Anmerkung" multiline
         onClose={() => setNote(null)} onOk={(v) => void op((e) => insertNote(e, note, v), note === 'footnote' ? 'Fußnote eingefügt.' : 'Endnote eingefügt.')} />}
     </>
@@ -290,7 +302,7 @@ export function ReferencesTab() {
 
 // ---------- Überprüfen ----------
 export function ReviewTab() {
-  const { spellcheck, setSpellcheck, thesaurusOpen, setThesaurusOpen, compareDocs } = useApp();
+  const { spellcheck, setSpellcheck, thesaurusOpen, setThesaurusOpen, compareDocs, commentsOpen, setCommentsOpen } = useApp();
   const op = useOp();
   const mode = useSuperDocCommand('document-mode');
   const tracking = mode.value === 'suggesting';
@@ -309,6 +321,7 @@ export function ReviewTab() {
       </Group>
       <Group label="Kommentare">
         <Btn icon={MessageSquarePlus} label="Neuer Kommentar" large title="Kommentar zur Markierung (Strg+Alt+M)" onClick={() => setComment(true)} />
+        <Btn icon={MessagesSquare} label="Kommentare anzeigen" large on={commentsOpen} title="Kommentarbereich: antworten, erledigen, löschen" onClick={() => setCommentsOpen(!commentsOpen)} />
       </Group>
       <Group label="Nachverfolgung">
         <Btn icon={FilePen} label="Änderungen nachverfolgen" large on={tracking} disabled={!mode.enabled}
@@ -326,6 +339,7 @@ export function ReviewTab() {
       </Group>
       {comment && <TextPrompt title="Neuer Kommentar" label="Kommentar zur markierten Stelle" multiline
         onClose={() => setComment(false)} onOk={(v) => { if (v) void op((e) => addComment(e, v), 'Kommentar eingefügt.'); }} />}
+      <Group label="Schützen"><ProtectMenu /></Group>
     </>
   );
 }
@@ -386,6 +400,8 @@ export function TableTab() {
         <Cmd id="table-merge-cells" icon={TableCellsMerge} label="Zellen verbinden" large />
         <Cmd id="table-split-cell" icon={SquareSplitHorizontal} label="Zellen teilen" large />
       </Group>
+      <Group label="Zellengröße und Ausrichtung"><TableCellControls /></Group>
+      <Group label="Daten"><TableDataControls /></Group>
       <Group label="Formatvorlagen">
         <TableStyleControls />
       </Group>
@@ -464,6 +480,7 @@ export function ImageTab() {
         </div>
       </Group>
       <Group label="Bearbeiten">
+        <ImageEditControls withId={withId} />
         <Btn icon={Trash2} label="Bild löschen" large onClick={() => withId(async (e, id) => { await deleteImage(e, id); setImage(null); })} />
       </Group>
     </>

@@ -6,6 +6,7 @@ import {
   applyPageSetup, PAPER_CM, paperName, readPageSetup, readParagraphFormat, setParagraphFormat, type PageSetupCm,
 } from '../engine/docops2';
 import { useOp } from './AppContext';
+import { readFlowOptions, setFlowOptions, type FlowOptions } from '../engine/docops5';
 
 const num = (v: string) => Number(String(v).replace(',', '.'));
 const de = (v: number | undefined, digits = 2) => (v == null || Number.isNaN(v) ? '' : String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ','));
@@ -118,6 +119,10 @@ export function ParagraphDialog({ onClose }: { onClose: () => void }) {
   const op = useOp();
   const [f, setF] = useState({ left: '', right: '', special: 'none', specialBy: '', before: '', after: '', mode: 'single' as LineMode, at: '' });
   const [initial, setInitial] = useState<typeof f | null>(null);
+  const [page, setPage] = useState<'indent' | 'flow'>('indent');
+  const [flow, setFlow] = useState<FlowOptions>({});
+  const [flow0, setFlow0] = useState<FlowOptions>({});
+  useEffect(() => { if (host) void readFlowOptions(host).then((x) => { setFlow(x); setFlow0(x); }); }, [host]);
   useEffect(() => {
     if (!host) return;
     void readParagraphFormat(host).then((p) => {
@@ -150,9 +155,26 @@ export function ParagraphDialog({ onClose }: { onClose: () => void }) {
       if (ch('before')) out.before = num(f.before) || 0;
       if (ch('after')) out.after = num(f.after) || 0;
       if (ch('mode') || ch('at')) { out.line = line[f.mode][0]; out.lineRule = line[f.mode][1]; }
+      const fl: FlowOptions = {};
+      for (const k of ['keepNext', 'keepLines', 'widowControl', 'pageBreakBefore'] as const) if (flow[k] !== flow0[k]) fl[k] = !!flow[k];
       onClose();
-      if (Object.keys(out).length) void op((e) => setParagraphFormat(e, out));
+      if (Object.keys(out).length || Object.keys(fl).length) void op(async (e) => {
+        if (Object.keys(out).length) await setParagraphFormat(e, out);
+        if (Object.keys(fl).length) await setFlowOptions(e, fl);
+      });
     }}>
+      <div className="seg modal-tabs" role="tablist">
+        <button type="button" role="tab" className={page === 'indent' ? 'on' : ''} onClick={() => setPage('indent')}>Einzüge und Abstände</button>
+        <button type="button" role="tab" className={page === 'flow' ? 'on' : ''} onClick={() => setPage('flow')}>Zeilen- und Seitenumbruch</button>
+      </div>
+      {page === 'flow' ? (
+        <div className="flow-opts">
+          {([['widowControl', 'Absatzkontrolle (keine einzelnen Zeilen am Seitenrand)'], ['keepNext', 'Nicht vom nächsten Absatz trennen'],
+            ['keepLines', 'Diesen Absatz zusammenhalten'], ['pageBreakBefore', 'Seitenumbruch oberhalb']] as const).map(([k, l]) => (
+            <label key={k} className="check"><input type="checkbox" checked={!!flow[k]} onChange={(e) => setFlow({ ...flow, [k]: e.target.checked })} /> {l}</label>
+          ))}
+        </div>
+      ) : (<>
       <h4>Einzug</h4>
       <div className="grid2">
         <Field label="Links" value={f.left} onChange={set('left')} unit="cm" />
@@ -177,6 +199,7 @@ export function ParagraphDialog({ onClose }: { onClose: () => void }) {
           ? <Field label="Maß" value={f.at} onChange={set('at')} unit={f.mode === 'multiple' ? '×' : 'pt'} />
           : <span />}
       </div>
+      </>)}
     </Modal>
   );
 }

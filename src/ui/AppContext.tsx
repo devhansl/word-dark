@@ -17,6 +17,8 @@ export interface AppCtx {
   setSpellcheck: (on: boolean) => void;
   thesaurusOpen: boolean;
   setThesaurusOpen: (v: boolean) => void;
+  commentsOpen: boolean;
+  setCommentsOpen: (v: boolean) => void;
   rulers: boolean;
   setRulers: (v: boolean) => void;
   setFocusMode: (v: boolean) => void;
@@ -38,7 +40,7 @@ export function useOp() {
       await fn(host);
       if (done) notify(done);
     } catch (err) {
-      console.error(err);
+      console.warn(err);
       notify(`Nicht möglich: ${(err as Error).message}`, true);
     }
   }, [host, notify]);

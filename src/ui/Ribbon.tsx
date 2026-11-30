@@ -15,6 +15,7 @@ import type { Engine } from '../engine/engine';
 import { changeCase, readVertAlign, toggleVertAlign, type CaseMode } from '../engine/docops3';
 import { ParagraphDialog } from './dialogs';
 import { BorderShadingButtons, ListButtons } from './features';
+import { StyleManageMenu } from './features2';
 import { clipboardAction } from '../lib/clipboard';
 
 export type TabId = 'start' | 'insert' | 'layout' | 'refs' | 'review' | 'view' | 'table' | 'image';
@@ -127,6 +128,7 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
       </Group>
       <Group label="Formatvorlagen">
         <StyleGallery />
+        <StyleManageMenu />
       </Group>
       <Group label="Bearbeiten">
         <div className="stack">

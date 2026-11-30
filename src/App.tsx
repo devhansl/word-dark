@@ -26,6 +26,7 @@ import { compareWith, exportAs, type ExportFormat } from './engine/docops4';
 import { readDocProps, writeDocProps, EMPTY_PROPS, type DocProps } from './lib/docprops';
 import { CommandPalette, DocTabs, VerticalRuler, type DocTab, type PaletteCommand } from './ui/workspace';
 import { ThesaurusPane } from './ui/features';
+import { CommentsPane } from './ui/features2';
 import { insertPageBreak, setMargins } from './engine/docops';
 
 async function fetchTemplate(file: string): Promise<Blob | null> {
@@ -59,6 +60,7 @@ export function App() {
   const [showCounts, setShowCounts] = useState(false);
   const [spellcheck, setSpellcheckState] = useState(() => getSettings().spellcheck);
   const [thesaurusOpen, setThesaurusOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
   const [rulers, setRulersState] = useState(() => getSettings().rulers);
   const [focusMode, setFocusMode] = useState(false);
   const [readMode, setReadModeState] = useState(false);
@@ -290,6 +292,12 @@ export function App() {
       // Befehlssuche: Alt+Q (wie Word) oder Strg+Q
       if ((e.altKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'q') { e.preventDefault(); setPalette(true); return; }
       if (e.key === 'F7' && e.shiftKey) { e.preventDefault(); setThesaurusOpen(true); return; }
+      // Strg+K: eigener Link-Dialog (deutsch, mit Textmarken)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k' && en) {
+        e.preventDefault(); e.stopPropagation(); setTab('insert');
+        setTimeout(() => document.querySelector<HTMLButtonElement>('.ribbon button[aria-label="Link"]')?.click(), 80);
+        return;
+      }
       if (e.ctrlKey && e.key === 'Tab' && tabs.length > 1) {
         e.preventDefault();
         const i = tabs.findIndex((x) => x.key === activeKey);
@@ -433,6 +441,16 @@ export function App() {
       C('Verweise', 'Inhaltsverzeichnis', ribbon('refs', 'Inhaltsverzeichnis')), C('Verweise', 'Fußnote einfügen', ribbon('refs', 'Fußnote')),
       C('Verweise', 'Beschriftung einfügen', ribbon('refs', 'Beschriftung'), 'abbildung tabelle'),
       C('Verweise', 'Abbildungsverzeichnis', ribbon('refs', 'Abbildungs')), C('Verweise', 'Querverweis', ribbon('refs', 'Querverweis'), 'verweis'),
+      C('Verweise', 'Zitat einfügen', ribbon('refs', 'Zitat einfügen'), 'quelle literatur'), C('Verweise', 'Literaturverzeichnis', ribbon('refs', 'Literatur'), 'bibliographie quellen'),
+      C('Verweise', 'Indexeintrag festlegen', ribbon('refs', 'Eintrag festlegen'), 'stichwort'), C('Verweise', 'Stichwortverzeichnis einfügen', ribbon('refs', 'Index einfügen'), 'index'),
+      C('Verweise', 'Fußnoten-Optionen', ribbon('refs', 'Optionen'), 'endnote format'),
+      C('Einfügen', 'Link', ribbon('insert', 'Link'), 'hyperlink url verknüpfung'), C('Einfügen', 'Textmarke', ribbon('insert', 'Textmarke'), 'lesezeichen anker'),
+      C('Einfügen', 'Formularfeld', ribbon('insert', 'Formular'), 'kontrollkästchen auswahlliste datum textfeld'),
+      C('Einfügen', 'Text in Tabelle umwandeln', ribbon('insert', 'Text in Tabelle'), 'konvertieren'),
+      C('Layout', 'Seitenoptionen', ribbon('layout', 'Seiten'), 'erste seite anders gerade ungerade seitenzahlformat römisch'),
+      C('Layout', 'Zeilennummern', ribbon('layout', 'Zeilen'), 'zeilennummerierung'), C('Layout', 'Seitenrahmen', ribbon('layout', 'Seiten­rahmen'), 'rahmen'),
+      C('Überprüfen', 'Kommentare anzeigen', () => setCommentsOpen(true), 'antworten erledigt'), C('Überprüfen', 'Bearbeitung einschränken', ribbon('review', 'Bearbeitung einschränken'), 'schützen schreibschutz'),
+      C('Start', 'Neue Formatvorlage', ribbon('start', 'Formatvorlagen verwalten'), 'stil'),
       C('Überprüfen', 'Thesaurus', () => setThesaurusOpen(true), 'synonym'), C('Überprüfen', 'Rechtschreibung ein/aus', () => void setSpellcheck(!spellcheck)),
       C('Überprüfen', 'Neuer Kommentar', ribbon('review', 'Neuer Kommentar')), C('Überprüfen', 'Änderungen nachverfolgen', ribbon('review', 'Änderungen nachverfolgen')),
       C('Überprüfen', 'Dokumente vergleichen', () => void compareDocs(), 'unterschiede'), C('Überprüfen', 'Wörter zählen', () => setShowCounts(true), 'statistik'),
@@ -452,7 +470,7 @@ export function App() {
 
   return (
     <SuperDocUIProvider>
-     <AppContext.Provider value={{ notify, image, setImage, navOpen, setNavOpen, insertImage, spellcheck, setSpellcheck, thesaurusOpen, setThesaurusOpen, rulers, setRulers, setFocusMode, readMode, setReadMode, compareDocs: () => void compareDocs() }}>
+     <AppContext.Provider value={{ notify, image, setImage, navOpen, setNavOpen, insertImage, spellcheck, setSpellcheck, thesaurusOpen, setThesaurusOpen, commentsOpen, setCommentsOpen, rulers, setRulers, setFocusMode, readMode, setReadMode, compareDocs: () => void compareDocs() }}>
       <div className={`app${focusMode ? ' focus-mode' : ''}${readMode ? ' read-mode' : ''}`}>
         <TitleBar name={doc.name} linked={hasHandle} dirty={dirty} autoSavedAt={autoSavedAt} onSave={() => void save()} />
         <Ribbon tab={tab} onTab={setTab} onFile={() => setBackstage(true)} onSearch={() => setPalette(true)} />
@@ -479,6 +497,7 @@ export function App() {
           onPageCount={setPages}
         />}
         {thesaurusOpen && <ThesaurusPane onClose={() => setThesaurusOpen(false)} />}
+        {commentsOpen && <CommentsPane onClose={() => setCommentsOpen(false)} />}
         </div>
         {focusMode && <button className="focus-exit" onClick={() => setFocusMode(false)}>Fokusmodus beenden (Esc)</button>}
         <ImageTools engine={() => engine.current} />
