@@ -38,6 +38,20 @@ Prüfen: Flugmodus einschalten, App über das Symbol starten → sie muss normal
 | Rechtschreibung | rot unterstrichen; Rechtsklick bzw. lange tippen → Vorschlag; ein/aus unter **Überprüfen** |
 | Suchen / Ersetzen | **Strg+F** / **Strg+H** oder **Ansicht → Navigationsbereich** |
 | Wörter zählen | Statusleiste unten („… Wörter“ antippen) |
+| Befehl suchen | **Befehle suchen** oben rechts oder **Alt+Q**: z. B. „Wasserzeichen“, „Querformat“ eintippen, Enter |
+| Mehrere Dokumente | Jedes geöffnete/neue Dokument bekommt eine Registerkarte über der Seite; **Strg+Tab** wechselt |
+| Listenformate | Pfeil neben Aufzählung/Nummerierung: ●○■–, 1. 1) I. i. A. a), Gliederung, „Neu beginnen mit 1“ |
+| Rahmen, Schattierung (Absatz) | **Start → Absatz**: Rahmenlinien- und Farbeimer-Symbol |
+| Tabstopps | **Layout → Tabstopps** (Position in cm, Ausrichtung, Füllzeichen) |
+| Wasserzeichen | **Layout → Wasserzeichen** (ENTWURF, VERTRAULICH … oder eigener Text) |
+| Tabellenvorlagen | in der Tabelle: **Tabellenlayout → Tabellenvorlagen** |
+| Beschriftung, Querverweis, Abbildungsverzeichnis | **Verweise → Beschriftungen** |
+| Thesaurus | **Überprüfen → Thesaurus** (Umschalt+F7); Wort antippen/markieren, Synonym antippen ersetzt es |
+| Dokumente vergleichen | **Überprüfen → Vergleichen**: andere Fassung wählen, Unterschiede erscheinen als Änderungen |
+| Lineal | **Ansicht → Lineal**: waagerecht und senkrecht in cm |
+| Lese-/Fokusmodus | **Ansicht → Lesemodus / Fokusmodus** (Esc beendet) |
+| Eigenschaften | **Datei → Info**: Titel, Thema, Autor, Stichwörter (werden beim Speichern in die Datei geschrieben) |
+| Export Text/HTML/Markdown | **Datei → Exportieren** |
 | Zoom | zwei Finger, Strg+Mausrad oder Regler unten rechts |
 | Fehlerprotokoll | **Datei → Info → Fehlerprotokoll → Kopieren/Teilen** (bei Problemen an mich senden) |
 
@@ -52,7 +66,7 @@ Strg+N Neu · Strg+O Öffnen · Strg+S Speichern · Strg+P PDF · Strg+F Suchen 
 Strg+B/I/U Fett/Kursiv/Unterstrichen · Strg++ hochgestellt · Strg+# tiefgestellt · Umschalt+F3 Groß-/Kleinschreibung ·
 Strg+L/E/R/J Ausrichtung · Strg+Umschalt+L Aufzählung · Strg+M / Strg+Umschalt+M Einzug · Strg+1/2/5 Zeilenabstand ·
 Strg+Alt+1/2/3 Überschrift · Strg+Umschalt+N Standard · Strg+Enter Seitenumbruch · Strg+Umschalt+> / < Schrift größer/kleiner ·
-Strg+Leertaste Zeichenformat löschen · Entf (bei gewähltem Bild) Bild löschen · Pfeiltasten (bei gewähltem Bild) verschieben
+Strg+Leertaste Zeichenformat löschen · Alt+Q Befehle suchen · Strg+Tab nächstes Dokument · Umschalt+F7 Thesaurus · Esc Lese-/Fokusmodus beenden · Entf (bei gewähltem Bild) Bild löschen · Pfeiltasten (bei gewähltem Bild) verschieben
 
 ## 3. Bekannte Einschränkungen
 
@@ -74,4 +88,6 @@ Strg+Leertaste Zeichenformat löschen · Entf (bei gewähltem Bild) Bild lösche
   Bildschirmtastatur, Druckdialog und Teilen unter Android, Leistung bei sehr großen Dokumenten.
 - **Speicherplatz:** Die App belegt ≈ 30 MB; zuletzt verwendete Dokumente (max. 12) zusätzlich.
   Android kann bei Speichermangel Website-Daten löschen – die App bittet deshalb um dauerhaften Speicher.
+- **Nicht möglich mit der verwendeten Engine:** Textfelder, Formen und Initialen einfügen (vorhandene bleiben beim
+  Speichern erhalten) sowie Spaltenbreiten in cm (die Engine zeigt sie an, speichert sie aber nicht – daher nicht angeboten).
 - Kein Mehrbenutzer-Betrieb, keine Cloud-Synchronisation (bewusst: alles bleibt auf dem Gerät).

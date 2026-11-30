@@ -1,8 +1,8 @@
 /** Word-ähnliches Ribbon mit Registerkarten (inkl. kontextabhängiger Tabellen- und Bildwerkzeuge). */
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, ClipboardPaste, Copy, Eraser, Highlighter,
-  IndentDecrease, IndentIncrease, Italic, List, ListOrdered, Paintbrush, Pilcrow, Redo2,
-  Scissors, Strikethrough, Underline, Undo2, AArrowUp, AArrowDown, ArrowUpDown, SlidersHorizontal, Superscript, Subscript, CaseSensitive,
+  IndentDecrease, IndentIncrease, Italic, Paintbrush, Pilcrow, Redo2,
+  Scissors, Search as SearchIcon, Strikethrough, Underline, Undo2, AArrowUp, AArrowDown, ArrowUpDown, SlidersHorizontal, Superscript, Subscript, CaseSensitive,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FONT_MENU } from '../engine/fonts';
@@ -14,6 +14,7 @@ import { useApp, useOp } from './AppContext';
 import type { Engine } from '../engine/engine';
 import { changeCase, toggleVertAlign, type CaseMode } from '../engine/docops3';
 import { ParagraphDialog } from './dialogs';
+import { BorderShadingButtons, ListButtons } from './features';
 import { clipboardAction } from '../lib/clipboard';
 
 export type TabId = 'start' | 'insert' | 'layout' | 'refs' | 'review' | 'view' | 'table' | 'image';
@@ -23,9 +24,10 @@ interface RibbonProps {
   tab: TabId;
   onTab: (t: TabId) => void;
   onFile: () => void;
+  onSearch: () => void;
 }
 
-export function Ribbon({ tab, onTab, onFile }: RibbonProps) {
+export function Ribbon({ tab, onTab, onFile, onSearch }: RibbonProps) {
   const { notify, image } = useApp();
   const inTable = useSuperDocCommand('table-add-row-after').enabled;
   // Kontext-Registerkarte verschwindet, wenn der Kontext endet.
@@ -42,6 +44,10 @@ export function Ribbon({ tab, onTab, onFile }: RibbonProps) {
           <button role="tab" aria-selected={active === 'table'} className={`tab context${active === 'table' ? ' active' : ''}`}
             onClick={() => onTab('table')} {...keepFocus}>Tabellenlayout</button>
         )}
+        <span className="tabs-spacer" />
+        <button className="cmd-search" onClick={onSearch} title="Befehle suchen (Alt+Q)" {...keepFocus}>
+          <SearchIcon /> Befehle suchen <kbd>Alt+Q</kbd>
+        </button>
         {image && (
           <button role="tab" aria-selected={active === 'image'} className={`tab context${active === 'image' ? ' active' : ''}`}
             onClick={() => onTab('image')} {...keepFocus}>Bildformat</button>
@@ -100,8 +106,7 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
       <Group label="Absatz">
         <div className="stack">
           <div className="row">
-            <Cmd id="bullet-list" icon={List} label="Aufzählungszeichen" />
-            <Cmd id="numbered-list" icon={ListOrdered} label="Nummerierung" />
+            <ListButtons />
             <span className="sep" />
             <Cmd id="indent-decrease" icon={IndentDecrease} label="Einzug verkleinern" />
             <Cmd id="indent-increase" icon={IndentIncrease} label="Einzug vergrößern" />
@@ -116,6 +121,8 @@ function StartTab({ onNotify }: { onNotify: (m: string) => void }) {
             <span className="sep" />
             <LineHeight />
             <ParagraphDialogButton />
+            <span className="sep" />
+            <BorderShadingButtons />
           </div>
         </div>
       </Group>

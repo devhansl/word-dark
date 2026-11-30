@@ -9,11 +9,12 @@ import {
   AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Columns2, Columns3, Eraser, FileText, Grid3x3,
   Hash, Image, Link, ListTree, Maximize2, Minimize2, Minus, PaintBucket, PanelLeft, PanelTop, PanelBottom, Pilcrow,
   RectangleHorizontal, RectangleVertical, RefreshCw, SpellCheck, Settings2, SlidersHorizontal, Ruler, ScanLine, Search, SeparatorHorizontal, Square, SquareSplitHorizontal,
-  Table, TableCellsMerge, Trash2, WrapText, ZoomIn, ZoomOut, FileStack, CalendarDays, Omega, Superscript, MessageSquarePlus, FilePen, Check, CheckCheck, X, Ban,
+  Table, TableCellsMerge, Trash2, WrapText, ZoomIn, ZoomOut, FileStack, CalendarDays, Omega, BookA, BookOpen, Focus, GitCompareArrows, Superscript, MessageSquarePlus, FilePen, Check, CheckCheck, X, Ban,
 } from 'lucide-react';
 import { useSuperDocCommand, useSuperDocHost, useSuperDocSelection, useSuperDocZoom } from 'superdoc/ui/react';
 import { PageSetupDialog, ParagraphDialog, TextPrompt } from './dialogs';
 import { addComment, insertNote } from '../engine/docops3';
+import { CaptionRefButtons, TableStyleControls, TabStopsDialog, WatermarkMenu } from './features';
 import { openHeaderFooter, placePageNumber, removeAllPageNumbers, type PageNumberStyle } from '../engine/headerzones';
 import { Btn, Cmd, Dropdown, Group } from './controls';
 import { useApp, useOp } from './AppContext';
@@ -137,7 +138,7 @@ const fmtCm = (v: number) => String(v).replace('.', ',');
 
 export function LayoutTab() {
   const op = useOp();
-  const [dialog, setDialog] = useState<'page' | 'para' | null>(null);
+  const [dialog, setDialog] = useState<'page' | 'para' | 'tabs' | null>(null);
   const paper = (w: number, h: number) => op(async (e) => {
     const p = await readPageSetup(e);
     const land = p.orientation === 'landscape';
@@ -202,9 +203,14 @@ export function LayoutTab() {
       <Group label="Absatz">
         <ParagraphSpinners />
         <Btn icon={SlidersHorizontal} label="Absatz …" large onClick={() => setDialog('para')} />
+        <Btn icon={ArrowRightToLine} label="Tabstopps" large onClick={() => setDialog('tabs')} />
+      </Group>
+      <Group label="Seitenhintergrund">
+        <WatermarkMenu />
       </Group>
       {dialog === 'page' && <PageSetupDialog onClose={() => setDialog(null)} />}
       {dialog === 'para' && <ParagraphDialog onClose={() => setDialog(null)} />}
+      {dialog === 'tabs' && <TabStopsDialog onClose={() => setDialog(null)} />}
     </>
   );
 }
@@ -269,6 +275,9 @@ export function ReferencesTab() {
         <Btn icon={RefreshCw} label="Aktualisieren" large title="Inhaltsverzeichnis aktualisieren"
           onClick={() => op(async (e) => { const n = await updateTocs(e); if (!n) throw new Error('Kein Inhaltsverzeichnis vorhanden.'); }, 'Inhaltsverzeichnis aktualisiert.')} />
       </Group>
+      <Group label="Beschriftungen">
+        <CaptionRefButtons />
+      </Group>
       <Group label="Fußnoten">
         <Btn icon={Superscript} label="Fußnote einfügen" large title="Fußnote einfügen (Strg+Alt+F)" onClick={() => setNote('footnote')} />
         <Btn icon={ArrowDownToLine} label="Endnote einfügen" large onClick={() => setNote('endnote')} />
@@ -281,7 +290,7 @@ export function ReferencesTab() {
 
 // ---------- Überprüfen ----------
 export function ReviewTab() {
-  const { spellcheck, setSpellcheck } = useApp();
+  const { spellcheck, setSpellcheck, thesaurusOpen, setThesaurusOpen, compareDocs } = useApp();
   const op = useOp();
   const mode = useSuperDocCommand('document-mode');
   const tracking = mode.value === 'suggesting';
@@ -291,6 +300,12 @@ export function ReviewTab() {
       <Group label="Rechtschreibung">
         <Btn icon={SpellCheck} label="Rechtschreibung" large on={spellcheck} onClick={() => setSpellcheck(!spellcheck)}
           title={spellcheck ? 'Rechtschreibprüfung ausschalten' : 'Rechtschreibprüfung einschalten (Deutsch, offline)'} />
+      </Group>
+      <Group label="Dokumentprüfung">
+        <Btn icon={BookA} label="Thesaurus" large on={thesaurusOpen} title="Synonyme (Umschalt+F7)" onClick={() => setThesaurusOpen(!thesaurusOpen)} />
+      </Group>
+      <Group label="Vergleichen">
+        <Btn icon={GitCompareArrows} label="Vergleichen" large title="Mit einer anderen Fassung vergleichen – Unterschiede werden als Änderungen markiert" onClick={compareDocs} />
       </Group>
       <Group label="Kommentare">
         <Btn icon={MessageSquarePlus} label="Neuer Kommentar" large title="Kommentar zur Markierung (Strg+Alt+M)" onClick={() => setComment(true)} />
@@ -317,7 +332,7 @@ export function ReviewTab() {
 
 // ---------- Ansicht ----------
 export function ViewTab() {
-  const { navOpen, setNavOpen } = useApp();
+  const { navOpen, setNavOpen, rulers, setRulers, setFocusMode, readMode, setReadMode } = useApp();
   const zoom = useSuperDocZoom();
   const cmd = useSuperDocCommand('zoom');
   const fit = useSuperDocCommand('zoom-fit-width');
@@ -326,8 +341,12 @@ export function ViewTab() {
     <>
       <Group label="Anzeigen">
         <Btn icon={PanelLeft} label="Navigationsbereich" large on={navOpen} onClick={() => setNavOpen(!navOpen)} />
-        <Cmd id="ruler" icon={Ruler} label="Lineal" large />
+        <Btn icon={Ruler} label="Lineal" large on={rulers} title="Lineal waagerecht und senkrecht" onClick={() => setRulers(!rulers)} />
         <Cmd id="formatting-marks" icon={Pilcrow} label="Formatierungszeichen" large />
+      </Group>
+      <Group label="Modus">
+        <Btn icon={BookOpen} label="Lesemodus" large on={readMode} title="Nur lesen, Menüband ausgeblendet (Esc beendet)" onClick={() => setReadMode(!readMode)} />
+        <Btn icon={Focus} label="Fokusmodus" large title="Nur das Dokument anzeigen (Esc beendet)" onClick={() => setFocusMode(true)} />
       </Group>
       <Group label="Zoom">
         <Btn icon={ZoomOut} label="Verkleinern" large onClick={() => set((zoom.value || 100) - 10)} />
@@ -366,6 +385,9 @@ export function TableTab() {
       <Group label="Zusammenführen">
         <Cmd id="table-merge-cells" icon={TableCellsMerge} label="Zellen verbinden" large />
         <Cmd id="table-split-cell" icon={SquareSplitHorizontal} label="Zellen teilen" large />
+      </Group>
+      <Group label="Formatvorlagen">
+        <TableStyleControls />
       </Group>
       <Group label="Entwurf">
         <Dropdown title="Schattierung" trigger={(t) => <Btn icon={PaintBucket} label="Schattierung" large onClick={t} />}>

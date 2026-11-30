@@ -15,6 +15,14 @@ export interface AppCtx {
   insertImage: () => void;
   spellcheck: boolean;
   setSpellcheck: (on: boolean) => void;
+  thesaurusOpen: boolean;
+  setThesaurusOpen: (v: boolean) => void;
+  rulers: boolean;
+  setRulers: (v: boolean) => void;
+  setFocusMode: (v: boolean) => void;
+  readMode: boolean;
+  setReadMode: (v: boolean) => void;
+  compareDocs: () => void;
 }
 
 export const AppContext = createContext<AppCtx>(null as unknown as AppCtx);

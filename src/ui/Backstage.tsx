@@ -1,6 +1,8 @@
 /** Datei-Ansicht (wie „Datei“ in Word): Neu, Öffnen, Zuletzt verwendet, Speichern, PDF, Info. */
 import { useState } from 'react';
-import { ArrowLeft, FileDown, FilePlus2, FileText, FolderOpen, Info, Save, Share2 } from 'lucide-react';
+import { ArrowLeft, FileCode, FileDown, FilePlus2, FileText, FolderOpen, GitCompareArrows, Info, Save, Share2 } from 'lucide-react';
+import type { DocProps } from '../lib/docprops';
+import type { ExportFormat } from '../engine/docops4';
 import { canShareFiles } from '../lib/files';
 import type { RecentDoc } from '../lib/storage';
 import { clearLog, getLog, logReport } from '../lib/diaglog';
@@ -13,7 +15,7 @@ export const TEMPLATES: [file: string, label: string, docName: string, hint: str
   ['protokoll.docx', 'Protokoll', 'Protokoll.docx', 'Tabelle, Aufgaben'],
 ];
 
-type View = 'home' | 'save' | 'info';
+type View = 'home' | 'save' | 'export' | 'info';
 
 interface Props {
   name: string;
@@ -25,12 +27,16 @@ interface Props {
   onSave: (name: string) => void;
   onShare: (name: string) => void;
   onPrint: () => void;
+  props: DocProps;
+  onProps: (p: DocProps) => void;
+  onExport: (f: ExportFormat) => void;
+  onCompare: () => void;
 }
 
 const when = (t: number) => new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
 
-export function Backstage({ name, recent, onClose, onNew, onOpen, onOpenRecent, onSave, onShare, onPrint }: Props) {
+export function Backstage({ name, recent, onClose, onNew, onOpen, onOpenRecent, onSave, onShare, onPrint, props, onProps, onExport, onCompare }: Props) {
   const [view, setView] = useState<View>('home');
   const [fileName, setFileName] = useState(name);
   const share = canShareFiles();
@@ -41,7 +47,7 @@ export function Backstage({ name, recent, onClose, onNew, onOpen, onOpenRecent, 
         <button className={view === 'home' ? 'on' : ''} onClick={() => setView('home')}><FilePlus2 /> Start</button>
         <button onClick={onOpen}><FolderOpen /> Öffnen</button>
         <button className={view === 'save' ? 'on' : ''} onClick={() => setView('save')}><Save /> Speichern unter</button>
-        <button onClick={onPrint}><FileDown /> Als PDF exportieren</button>
+        <button className={view === 'export' ? 'on' : ''} onClick={() => setView('export')}><FileDown /> Exportieren</button>
         <button className={view === 'info' ? 'on' : ''} onClick={() => setView('info')}><Info /> Info</button>
       </nav>
       <main>
@@ -87,9 +93,30 @@ export function Backstage({ name, recent, onClose, onNew, onOpen, onOpenRecent, 
             </p>
           </>
         )}
+        {view === 'export' && (
+          <>
+            <h1>Exportieren</h1>
+            <div className="tiles">
+              <button className="tile" onClick={onPrint}><FileDown size={40} strokeWidth={1.2} style={{ margin: '20px 0' }} /><span>PDF</span><span className="tile-hint">über „Als PDF speichern“</span></button>
+              <button className="tile" onClick={() => onExport('txt')}><FileText size={40} strokeWidth={1.2} style={{ margin: '20px 0' }} /><span>Nur Text</span><span className="tile-hint">.txt</span></button>
+              <button className="tile" onClick={() => onExport('html')}><FileCode size={40} strokeWidth={1.2} style={{ margin: '20px 0' }} /><span>Webseite</span><span className="tile-hint">.html</span></button>
+              <button className="tile" onClick={() => onExport('md')}><FileCode size={40} strokeWidth={1.2} style={{ margin: '20px 0' }} /><span>Markdown</span><span className="tile-hint">.md</span></button>
+            </div>
+            <h2>Vergleichen</h2>
+            <p className="hint">Eine andere Fassung dieses Dokuments wählen – Unterschiede werden als nachverfolgte Änderungen markiert.</p>
+            <div className="actions"><button className="btn" onClick={onCompare}><GitCompareArrows /> Mit Datei vergleichen …</button></div>
+          </>
+        )}
         {view === 'info' && (
           <>
             <h1>Info</h1>
+            <h2>Eigenschaften</h2>
+            <div className="props-grid">
+              {([['title', 'Titel'], ['subject', 'Thema'], ['creator', 'Autor'], ['keywords', 'Stichwörter'], ['description', 'Kommentare']] as [keyof DocProps, string][]).map(([k, l]) => (
+                <label key={k}>{l}<input value={props[k]} aria-label={l} onChange={(e) => onProps({ ...props, [k]: e.target.value })} /></label>
+              ))}
+            </div>
+            <p className="hint">Die Eigenschaften werden beim nächsten Speichern in die Datei geschrieben (in Word unter Datei → Informationen sichtbar).</p>
             <p className="hint">Blatt – Offline-Editor für DOCX-Dateien. Alle Dokumente bleiben auf diesem Gerät.</p>
             <p className="hint">Version {__APP_VERSION__}</p>
             <LogView />
