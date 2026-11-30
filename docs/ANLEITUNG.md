@@ -2,10 +2,10 @@
 
 ## 1. Installation auf dem Galaxy Tab S11 Ultra
 
-Voraussetzung: Die App ist einmalig unter einer **HTTPS-Adresse** erreichbar (siehe README, „Veröffentlichen“).
+Adresse der App: **https://devhansl.github.io/word-dark/**
 
 1. Auf dem Tablet **Google Chrome** öffnen (nicht Samsung Internet).
-2. Die Adresse der App aufrufen und warten, bis ein leeres Dokument erscheint.
+2. **https://devhansl.github.io/word-dark/** aufrufen und warten, bis ein leeres Dokument erscheint.
 3. Etwa **30 Sekunden online bleiben** – in dieser Zeit lädt die App alle Dateien für den Offline-Betrieb (≈ 30 MB).
 4. Menü **⋮** (oben rechts) → **„Zum Startbildschirm hinzufügen“** bzw. **„App installieren“** → **Installieren**.
 5. Die App startet ab jetzt über das Symbol „Word Dark“ – ohne Adressleiste, auch ohne Internet.

@@ -31,15 +31,18 @@ scripts/    Testdokumente/Icons erzeugen, Word-Gegenprobe
 | `npx vite preview --open` | Produktionsversion lokal ansehen |
 | `npm run test:e2e` | alle Oberflächentests (vorher `build`; nutzt installiertes Chrome) |
 | `node tests/e2e/android.mjs` | Tablet-Prüfung: Installierbarkeit, Touch, Startzeit |
+| `node tests/e2e/live.mjs` | Online-Version prüfen (Installierbarkeit, Offline-Start) |
 | `npm run test:roundtrip` | Formaterhalt der Engine mit den Testdokumenten |
 | `npm run fixtures` | Testdokumente neu erzeugen (benötigt Microsoft Word) |
 | `powershell -File scripts/word-open.ps1 <datei.docx>` | Gegenprobe: Datei in Word öffnen |
 
 ## Veröffentlichen
 
-Der Inhalt von `dist/` ist eine statische Website. Für die Installation auf dem Tablet muss sie einmalig über **HTTPS**
-erreichbar sein (z. B. GitHub Pages, Cloudflare Pages, Netlify). Danach läuft die App offline.
-Nach Änderungen: `npm run build`, `dist/` erneut hochladen – installierte Apps aktualisieren sich beim nächsten Online-Start.
+Online unter **https://devhansl.github.io/word-dark/** (GitHub Pages, Branch `gh-pages`).
+
+Nach Änderungen: `powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1` (baut und veröffentlicht), danach
+`node tests/e2e/live.mjs` (prüft die Online-Version inkl. Offline-Betrieb). Installierte Apps aktualisieren sich beim
+nächsten Online-Start („Neue Version verfügbar“ → Aktualisieren).
 
 ## Weiterentwickeln
 

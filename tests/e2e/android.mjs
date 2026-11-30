@@ -33,7 +33,8 @@ try {
   await page.goto(`http://localhost:${PORT}/`);
   await editorReady(page);
   const cold = Date.now() - t0;
-  await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated', null, { timeout: 60000 });
+  // Warten, bis der Service Worker aktiv ist (async-Funktionen gehen in waitForFunction nicht: Promise gilt sofort als wahr)
+  await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForTimeout(1500);
   t0 = Date.now();
   await page.reload();
@@ -55,13 +56,16 @@ try {
   await page.waitForTimeout(400);
   const typed = await page.evaluate(() => document.querySelector('.sd-host').textContent.includes('Touch Test'));
   check('Antippen + Tastatur', typed);
-  for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowLeft');
+  for (let i = 0; i < 4; i++) { await page.keyboard.press('Shift+ArrowLeft'); await page.waitForTimeout(80); }
+  // warten, bis die Auswahl beim Editor angekommen ist
+  await page.waitForFunction(() => window.__engine?.ui?.selection.getSnapshot().empty === false, null, { timeout: 5000 }).catch(() => {});
+  const selText = await page.evaluate(() => window.__engine?.ui?.selection.getSnapshot().quotedText);
   const bold = await page.$('button[aria-label="Fett"]');
   const bb = await bold.boundingBox();
   check('Schaltflächen groß genug für Touch (≥ 38 px)', bb.height >= 38 && bb.width >= 38, `${Math.round(bb.width)}×${Math.round(bb.height)}`);
   await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
-  await page.waitForTimeout(300);
-  check('Fett per Antippen', (await bold.getAttribute('aria-pressed')) === 'true');
+  const pressed = await page.waitForFunction(() => document.querySelector('button[aria-label="Fett"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 3000 }).then(() => true, () => false);
+  check('Fett per Antippen', pressed, `Auswahl „${selText}“`);
   // Registerkarte per Antippen wechseln
   const tab = await (await page.$('.tabs .tab:has-text("Einfügen")')).boundingBox();
   await page.touchscreen.tap(tab.x + tab.width / 2, tab.y + tab.height / 2);
