@@ -6,7 +6,7 @@
  * („Als PDF speichern“). Papierformat und Ausrichtung kommen pro Seite aus dem Dokument.
  */
 import { SuperDoc } from 'superdoc';
-import { superdocFonts } from '@superdoc/fonts';
+import { documentFonts } from './fonts';
 import { DOCX_MIME, exportDocx, type Engine } from './engine';
 
 const PX_PER_MM = 96 / 25.4;
@@ -30,7 +30,7 @@ export async function preparePrint(engine: Engine): Promise<{ pages: number; cle
         document: new File([blob], 'druck.docx', { type: DOCX_MIME }),
         documentMode: 'viewing',
         telemetry: { enabled: false },
-        fonts: superdocFonts,
+        fonts: documentFonts,
         layoutEngineOptions: { virtualization: { enabled: false } },
         onReady: () => { clearTimeout(timer); resolve(); },
         onException: ({ error }: { error: unknown }) => { clearTimeout(timer); reject(error); },

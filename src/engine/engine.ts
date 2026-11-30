@@ -5,9 +5,9 @@
  */
 import { SuperDoc } from 'superdoc';
 import 'superdoc/style.css';
-import { superdocFonts } from '@superdoc/fonts';
 import type { CommandId } from 'superdoc/ui';
 import { germanSpellProvider, userWords } from './spell';
+import { documentFonts } from './fonts';
 
 export type Engine = SuperDoc;
 
@@ -36,7 +36,7 @@ export function mountEditor(o: MountOptions): Engine {
     documentMode: 'editing',
     user: { name: 'Ich', email: 'lokal@word-dark' },
     telemetry: { enabled: false },
-    fonts: superdocFonts,
+    fonts: documentFonts,
     proofing: o.spellcheck ? {
       enabled: true,
       provider: germanSpellProvider,

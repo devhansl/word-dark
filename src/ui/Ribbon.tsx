@@ -5,7 +5,7 @@ import {
   Scissors, Strikethrough, Underline, Undo2, AArrowUp, AArrowDown, ArrowUpDown, SlidersHorizontal,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { BUNDLED_FAMILY_NAMES } from '@superdoc/fonts';
+import { FONT_MENU } from '../engine/fonts';
 import { useSuperDocCommand, useSuperDocFontOptions } from 'superdoc/ui/react';
 import { StyleGallery } from './StyleGallery';
 import { Btn, Caret, Cmd, ColorCmd, Dropdown, Group, keepFocus } from './controls';
@@ -161,9 +161,7 @@ function LineHeight() {
   );
 }
 
-/** Schriften, für die ein maßgleicher Ersatz offline mitgeliefert wird (plus Aptos, Word-Standard ab 2024). */
-const FONTS = [...new Set(['Aptos', ...BUNDLED_FAMILY_NAMES.filter((f) => !/^(Arial MT|Courier|Times|Helvetica|ITC Bookman)$/.test(f))])]
-  .sort((a, b) => a.localeCompare(b, 'de'));
+const FONTS = FONT_MENU;
 const SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
 
 function FontFamilySelect() {
@@ -174,9 +172,9 @@ function FontFamilySelect() {
     .sort((a, b) => a.localeCompare(b, 'de'));
   return (
     <select className="sel font" aria-label="Schriftart" disabled={!cmd.enabled} value={current}
-      onChange={(e) => cmd.execute(e.target.value)} style={current ? { fontFamily: `"${current}"` } : undefined}>
+      onChange={(e) => cmd.execute(e.target.value)} style={current ? { fontFamily: `"${current}", var(--font-ui)` } : undefined}>
       {!current && <option value="">&nbsp;</option>}
-      {list.map((f) => <option key={f} value={f} style={{ fontFamily: `"${f}"` }}>{f}</option>)}
+      {list.map((f) => <option key={f} value={f} style={{ fontFamily: `"${f}", var(--font-ui)` }}>{f}</option>)}
     </select>
   );
 }

@@ -239,11 +239,11 @@ function ParagraphSpinners() {
   return (
     <>
       <div className="para-spin">
-        <span className="ps-title">Einzug</span><span />
+        <span className="ps-title">Einzug</span>
         {field('left', 'Links', 'cm')}{field('right', 'Rechts', 'cm')}
       </div>
       <div className="para-spin">
-        <span className="ps-title">Abstand</span><span />
+        <span className="ps-title">Abstand</span>
         {field('before', 'Vor', 'pt')}{field('after', 'Nach', 'pt')}
       </div>
     </>

@@ -382,3 +382,117 @@ button, select, input { font: inherit; color: inherit; }
 .sym-grid { display: grid; grid-template-columns: repeat(11, 1fr); gap: 2px; margin-bottom: 8px; }
 .sym-grid button { height: 28px; border: 1px solid transparent; border-radius: 3px; background: #1f2023; cursor: pointer; font-size: 15px; padding: 0; }
 .sym-grid button:hover { border-color: var(--accent); background: var(--bg-hover); }
+
+/* =====================================================================
+   Design „Werkstatt“ – dunkle CAD-/Desktop-Optik (an SolidCraft angelehnt).
+   Alle Farben zentral hier; spätere Feinabstimmung nur in diesem Block.
+   ===================================================================== */
+:root {
+  --bg-title: #0f1013;
+  --bg-tabs: #0f1013;
+  --bg-ribbon: #17181c;
+  --bg-app: #0f1013;
+  --bg-canvas: #0b0c0e;
+  --bg-panel: #15161a;
+  --bg-popover: #1c1d22;
+  --bg-hover: #25272d;
+  --bg-active: #2d3037;
+  --bg-pressed: rgba(74, 163, 255, .16);
+  --border: #24262c;
+  --border-strong: #33363d;
+  --text: #dfe2e7;
+  --text-dim: #9ba1ab;
+  --text-faint: #646a74;
+  --accent: #4aa3ff;
+  --accent-strong: #7cbcff;
+  --accent-soft: rgba(74, 163, 255, .35);
+  --radius: 5px;
+  --font-ui: 'Inter Variable', 'Segoe UI Variable', 'Segoe UI', Roboto, system-ui, sans-serif;
+}
+body { font-size: 12.5px; letter-spacing: .005em; }
+
+/* Kopfbereich: Titelleiste und Registerkarten als eine dunkle Fläche */
+.titlebar { height: 34px; border-bottom: 0; gap: 12px; }
+.titlebar .logo { width: 16px; height: 16px; filter: grayscale(.2); }
+.titlebar .docname { font-weight: 600; font-size: 12.5px; color: #eef0f3; }
+.titlebar .state { font-size: 11.5px; }
+.titlebar .state.dirty { color: #e5b567; }
+.titlebar .qa { padding-right: 6px; border-right: 1px solid var(--border); }
+.titlebar .qa .rb { min-width: 28px; height: 28px; }
+.titlebar .qa .rb svg { width: 16px; height: 16px; }
+
+.tabs { height: 32px; padding: 0 10px; gap: 0; border-bottom: 1px solid var(--border); }
+.tab {
+  height: 32px; padding: 0 14px; border-radius: 0; font-size: 12px; font-weight: 500;
+  letter-spacing: .03em; text-transform: uppercase; color: var(--text-faint);
+}
+.tab:hover { background: transparent; color: var(--text); }
+.tab.active { background: transparent; color: #fff; box-shadow: inset 0 -2px 0 var(--accent); }
+.tab.file { background: transparent; color: var(--accent-strong); margin-right: 4px; }
+.tab.file:hover { background: transparent; color: #fff; }
+.tab.context { color: #e5b567; }
+.tab.context.active { box-shadow: inset 0 -2px 0 #e5b567; }
+
+/* Werkzeugleiste */
+.ribbon {
+  min-height: 92px; padding: 6px 8px 0;
+  background: linear-gradient(#18191d, #15161a); border-bottom: 1px solid #000;
+  box-shadow: 0 1px 0 var(--border), 0 6px 14px rgba(0,0,0,.35); position: relative; z-index: 2;
+}
+.group { padding: 0 10px; border-right: 1px solid var(--border); }
+.group-label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); padding: 4px 0 5px; }
+.rb { border-radius: var(--radius); color: #c9cdd4; }
+.rb svg { stroke-width: 1.6; }
+.rb:hover:not(:disabled) { background: var(--bg-hover); color: #fff; }
+.rb.on { background: var(--bg-pressed); border-color: var(--accent-soft); color: var(--accent-strong); }
+.rb.large { font-size: 11.5px; color: #c9cdd4; }
+.rb.large svg { width: 24px; height: 24px; stroke-width: 1.4; }
+.sel, .combo-btn, .num-field input, .unit-input, .field input, .nav-search input, .modal select, .grid2 input {
+  background: #101114 !important; border-color: var(--border-strong) !important;
+}
+.sel:focus, .unit-input:focus-within, .nav-search input:focus { outline: 1px solid var(--accent); outline-offset: -1px; }
+.style-gallery { background: #101114; border-color: var(--border-strong); }
+.style-tile.on { background: var(--bg-pressed); border-color: var(--accent-soft); }
+
+/* Arbeitsfläche */
+.canvas { background: radial-gradient(ellipse at 50% 0%, #15161a 0%, var(--bg-canvas) 70%); }
+.canvas .superdoc-page { box-shadow: 0 0 0 1px rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.55) !important; }
+
+/* Statusleiste */
+.statusbar { height: 24px; background: var(--bg-title); border-top: 1px solid var(--border); font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.statusbar span { white-space: nowrap; }
+.statusbar input[type=range] { accent-color: var(--accent); height: 3px; }
+
+/* Panels, Menüs, Dialoge */
+.popover, .modal, .v2-context-menu, .img-toolbar { background: var(--bg-popover) !important; border-color: var(--border-strong) !important; border-radius: 8px; box-shadow: 0 14px 40px rgba(0,0,0,.6) !important; }
+.menu button:hover, .nav-item:hover, .recent-row:hover { background: var(--bg-hover); }
+.navpane { background: var(--bg-panel); border-right: 1px solid var(--border); }
+.navpane header { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.nav-item.on { background: var(--bg-pressed); color: var(--accent-strong); }
+.btn { border-radius: var(--radius); background: #1c1d22; border-color: var(--border-strong); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #06101c; font-weight: 600; }
+.btn.primary:hover { background: var(--accent-strong); }
+.toast { background: var(--bg-popover); border-color: var(--border-strong); border-radius: 8px; }
+
+/* Datei-Ansicht */
+.backstage { background: var(--bg-app); }
+.backstage nav { background: var(--bg-panel); border-right: 1px solid var(--border); }
+.backstage nav button { font-size: 13px; color: var(--text-dim); border-left: 2px solid transparent; }
+.backstage nav button:hover { color: #fff; background: var(--bg-hover); }
+.backstage nav button.on { color: #fff; background: var(--bg-hover); border-left-color: var(--accent); }
+.backstage h1 { font-weight: 300; letter-spacing: -.01em; }
+.tile { background: var(--bg-panel); border-color: var(--border); border-radius: 8px; }
+.tile:hover { border-color: var(--accent-soft); background: #191a1f; }
+.infobar { background: #2a2416; border-bottom-color: #4a3d1c; }
+
+/* Dünne, dunkle Bildlaufleisten */
+* { scrollbar-width: thin; scrollbar-color: #33363d transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #2b2d33; border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: #3a3d45; }
+.para-spin { grid-template-columns: auto 84px; padding-top: 2px; }
+.para-spin .unit-input { width: 84px; }
+.para-spin .unit-input input { height: 26px; padding: 0 6px; }
+.para-spin .ps-title { font-size: 11px; color: var(--text-dim); }
+.grid3 > label, .grid2 > label { min-width: 0; }
+.unit-input { min-width: 0; }
